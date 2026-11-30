@@ -1,16 +1,16 @@
 # CineCatalog — Catálogo de Filmes e Diretores
 
-Aplicação web acadêmica do Grupo 1 do curso Técnico em Desenvolvimento de Sistemas do SENAI. O CineCatalog organiza diretores e suas filmografias, com autenticação, gerenciamento de dados e biblioteca pesquisável.
+Aplicação web acadêmica do Grupo 1 do curso Técnico em Desenvolvimento de Sistemas do SENAI. O CineCatalog permite explorar filmes e diretores pela API TMDB, com autenticação e favoritos individuais.
 
 **Identidade visual:** azul-marinho, azul-elétrico e preto.  
-**Tecnologias:** HTML5, CSS3, PHP 8.1+, MySQL 8+, PDO para autenticação, `mysqli` no catálogo, JavaScript e GD.
+**Tecnologias:** HTML5, CSS3, PHP 8.1+, MySQL 8+, PDO para autenticação, `mysqli` para favoritos, JavaScript e API TMDB.
 **Repositório:** https://github.com/Dan2401e/catalogo-de-filmes-e-diretores
 
 ## Integração TMDB
 
 O CineCatalog consulta o TMDB para popularidades, lançamentos, melhores avaliações, descoberta, pesquisa, detalhes, elenco, diretores e trailers.
 
-A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de cadastro local continuam disponíveis para atendimento aos requisitos acadêmicos de CRUD, mas não são mais a experiência principal.
+A página inicial redireciona diretamente para a descoberta TMDB. Filmes e diretores são consultados pela API; o site não oferece cadastro, edição ou exclusão local desses registros. O MySQL guarda contas, favoritos e cache da API.
 
 1. Crie um token Read Access Token no painel do TMDB.
 2. Configure `CINECATALOG_TMDB_TOKEN` no ambiente do Apache ou adicione o novo token Read Access em `config/local.php`, no campo `tmdb_token`.
@@ -28,14 +28,10 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 - Login social por Google e GitHub, habilitado individualmente após configurar credenciais.
 - Identidades sociais vinculadas ao ID imutável do provedor; contas não são mescladas automaticamente por e-mail.
 - Sessões protegidas e encerramento de sessão.
-- CRUD de diretores, incluindo foto, biografia e nacionalidade.
-- CRUD de filmes, incluindo diretor relacionado, sinopse, gênero, ano, capa e trailer.
-- Bloqueio de exclusão de diretores que possuam filmes vinculados (`ON DELETE RESTRICT`).
-- Upload de imagens JPG, PNG e WEBP, com validação de MIME e redimensionamento via GD para até 1600 × 1600 px.
 - Descoberta TMDB com busca por título/diretor, filtros combináveis de gênero, ano e categoria, além de combobox de diretores populares.
+- Páginas de detalhes de filmes e diretores alimentadas pelo TMDB.
 - Cards com nota, ano, gêneros e sinopse; favoritos com pesquisa, ordenação e desfazer remoção.
 - Layout responsivo com tokens visuais compartilhados, menu de conta e atribuição TMDB no rodapé.
-- Edição e exclusão a partir da biblioteca, preservando os filtros ativos.
 - Consultas preparadas, token CSRF e escape de saída HTML.
 
 ## Estrutura
@@ -46,17 +42,14 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 │   ├── css/style.css
 │   ├── img/sem-imagem.svg
 │   └── js/
-├── biblioteca/index.php
 ├── config/
 │   ├── config.php
 │   ├── conexao.php
 │   ├── funcoes.php
 │   └── local.example.php
 ├── database/catalogo_filmes.sql
-├── diretores/
-├── filmes/
 ├── includes/
-├── uploads/
+├── uploads/.htaccess
 ├── cadastro.php
 ├── biblioteca-tmdb.php
 ├── meus-favoritos.php
@@ -69,14 +62,14 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 
 - Apache instalado e configurado para executar PHP (o projeto não depende do XAMPP).
 - MySQL Server ou MariaDB em execução.
-- PHP 8.1 ou superior, com extensões `PDO`, `pdo_mysql`, `mysqli`, `curl`, `json`, `mbstring`, `openssl`, `fileinfo` e `gd` habilitadas.
+- PHP 8.1 ou superior, com extensões `PDO`, `pdo_mysql`, `mysqli`, `curl`, `json`, `mbstring` e `openssl` habilitadas.
 - Composer para instalar a biblioteca de login OpenID Connect.
 - MySQL 8.0 ou versão compatível com `InnoDB` e `utf8mb4`.
 - Navegador atualizado.
 
 ### Conferir o PHP e suas extensões
 
-No `php.ini` utilizado pelo PHP do Apache, habilite `pdo_mysql`, `mysqli`, `curl`, `fileinfo`, `gd` e `openssl`. Reinicie o Apache após alterar o arquivo. Confirme com `php -m` no terminal (garanta que o PHP do terminal e o PHP carregado pelo Apache usem a mesma configuração). A extensão GD é necessária para redimensionar imagens; cURL e OpenSSL são necessários para TMDB e login social.
+No `php.ini` utilizado pelo PHP do Apache, habilite `pdo_mysql`, `mysqli`, `curl` e `openssl`. Reinicie o Apache após alterar o arquivo. Confirme com `php -m` no terminal (garanta que o PHP do terminal e o PHP carregado pelo Apache usem a mesma configuração). cURL e OpenSSL são necessários para TMDB e login social.
 
 ## Instalação local
 
@@ -90,10 +83,9 @@ No `php.ini` utilizado pelo PHP do Apache, habilite `pdo_mysql`, `mysqli`, `curl
 3. Importe `database/catalogo_filmes.sql` no MySQL Workbench ou por linha de comando e confirme a criação do banco `catalogo_filmes`. O phpMyAdmin é opcional. O script não cria credenciais padrão.
 4. Copie `config/local.example.php` para `config/local.php` e ajuste host, usuário, senha, banco e porta conforme seu MySQL. O arquivo `local.php` é ignorado pelo Git e não deve ser compartilhado.
 5. Instale as dependências PHP executando `composer install` na pasta do projeto.
-6. Confirme que `uploads/diretores` e `uploads/filmes` possuem permissão de escrita para o usuário do serviço Apache.
-7. Em banco já existente, aplique uma única vez `database/migrations/002_auth_security.sql` para adicionar e-mail, limitação de tentativas, sessões persistentes e redefinição de senha. Esta migração remove apenas a conta de demonstração original se ela ainda estiver inalterada.
-8. Aplique também `database/migrations/003_favorites_metadata.sql` para adicionar campos de nota e gêneros aos favoritos no banco existente.
-9. Acesse `http://localhost/catalogo-de-filmes-e-diretores/cadastro.php` para criar uma conta; depois entre por `login.php`.
+6. Em banco já existente, aplique uma única vez `database/migrations/002_auth_security.sql` para adicionar e-mail, limitação de tentativas, sessões persistentes e redefinição de senha. Esta migração remove apenas a conta de demonstração original se ela ainda estiver inalterada.
+7. Aplique também `database/migrations/003_favorites_metadata.sql` para adicionar campos de nota e gêneros aos favoritos no banco existente.
+8. Acesse `http://localhost/catalogo-de-filmes-e-diretores/cadastro.php` para criar uma conta; depois entre por `login.php`.
 
 > O projeto deve ser executado pelo Apache com PHP habilitado. O Live Server do VS Code não interpreta PHP.
 
@@ -119,12 +111,11 @@ O script SQL cria as tabelas:
 
 - `usuarios`: nome de usuário, e-mail opcional para contas sociais e hash de senha.
 - `auth_login_attempts`, `auth_remember_tokens` e `auth_password_resets`: limitação e tokens temporários de autenticação.
-- `diretores`: dados biográficos e fotografia.
-- `filmes`: dados cinematográficos, capa, trailer e chave estrangeira `diretor_id`.
+- `diretores` e `filmes`: tabelas legadas preservadas no esquema para manter compatibilidade com bancos existentes; não são usadas pelo fluxo atual de descoberta TMDB.
 - `oauth_accounts`: associação de usuários às identidades dos provedores sociais.
 - `favoritos` e `tmdb_cache`: favoritos individuais e cache da API TMDB.
 
-A relação é de um diretor para muitos filmes. A chave estrangeira usa `ON DELETE RESTRICT` para preservar a integridade referencial.
+As tabelas legadas `diretores` e `filmes` mantêm a relação de um diretor para muitos filmes (`ON DELETE RESTRICT`). O site atual não consulta nem modifica esses registros.
 
 ## Segurança implementada
 
@@ -136,9 +127,7 @@ A relação é de um diretor para muitos filmes. A chave estrangeira usa `ON DEL
 - Bloqueio temporário após cinco falhas de login e mensagens que não revelam se uma conta existe.
 - Tokens de permanência e redefinição armazenados apenas como hashes.
 - Prepared statements em operações com dados recebidos.
-- Validação de arquivos por MIME real, limite de tamanho e dimensões.
-- Redimensionamento de imagens com GD e nomes aleatórios.
-- Bloqueio de execução de scripts dentro de `uploads/` e acesso direto às pastas internas.
+- `uploads/.htaccess` continua bloqueando execução de scripts como proteção para eventuais arquivos legados; o fluxo atual não recebe uploads.
 - Credenciais fora do repositório por arquivo local ou variáveis de ambiente.
 
 ## Testes de aceitação
@@ -151,14 +140,11 @@ Use esta lista durante a validação no Apache e MySQL locais. Marque os itens s
 - [ ] Testar "Lembrar de mim" e recuperação com transporte de e-mail configurado.
 - [ ] Configurar e testar ao menos um provedor OAuth; confirmar que e-mails iguais não mesclam contas.
 - [ ] Confirmar que páginas internas redirecionam visitantes sem sessão.
-- [ ] Cadastrar, editar e excluir um diretor sem filmes.
-- [ ] Tentar excluir diretor com filme vinculado e confirmar o bloqueio.
-- [ ] Cadastrar, editar e excluir filmes.
-- [ ] Enviar imagens JPG, PNG e WEBP e confirmar o redimensionamento.
-- [ ] Rejeitar arquivo que não seja imagem, arquivo acima de 3 MB e imagem com dimensões excessivas.
-- [ ] Validar link de vídeo do YouTube e rejeitar outros domínios/links inválidos.
-- [ ] Combinar busca, diretor, gênero e ano na biblioteca.
-- [ ] Editar e excluir filme pela biblioteca e confirmar que os filtros permanecem ativos.
+- [ ] Confirmar que Explorar apresenta filmes carregados pelo TMDB.
+- [ ] Buscar por título e por nome de diretor.
+- [ ] Combinar diretor popular, gênero, ano e categoria; verificar gêneros disponíveis por diretor.
+- [ ] Abrir detalhes de filme e diretor e conferir os dados retornados pelo TMDB.
+- [ ] Favoritar filme, buscar/ordenar a lista e testar remoção com ação Desfazer.
 - [ ] Verificar a experiência em desktop e celular.
 
 ## Divisão da equipe
@@ -166,19 +152,19 @@ Use esta lista durante a validação no Apache e MySQL locais. Marque os itens s
 | Integrante | Responsabilidade principal |
 |---|---|
 | Ana Clara | Autenticação e segurança |
-| Fernanda | Gerenciamento de diretores |
-| Asaph | Gerenciamento de filmes |
+| Fernanda | Integração e validação dos dados de diretores do TMDB |
+| Asaph | Detalhes e metadados dos filmes do TMDB |
 | Daniel | Interface e identidade visual |
 | Adrielly | Biblioteca, pesquisa e filtros |
 | Kayke | Banco de dados, testes e documentação |
 
-A equipe deve acompanhar as Sprints, integrar os módulos, registrar alterações no GitHub e participar da validação final.
+A equipe deve acompanhar as Sprints, integrar os fluxos TMDB e de autenticação, registrar alterações no GitHub e participar da validação final.
 
 ## Protótipo Figma
 
 [Protótipo do CineCatalog — Figma](https://www.figma.com/design/lJLOE47KVAiQvpXXDaEagk)
 
-O protótipo apresenta as principais telas e fluxos da interface atual do CineCatalog. A especificação revisada está em [docs/ESPECIFICACAO-PROTOTIPO-FIGMA.md](./docs/ESPECIFICACAO-PROTOTIPO-FIGMA.md) e detalha Explorar/TMDB como tela inicial, filtros, detalhes, favoritos, perfil e módulos de gestão local.
+O protótipo apresenta as principais telas e fluxos da interface atual do CineCatalog. A especificação revisada está em [docs/ESPECIFICACAO-PROTOTIPO-FIGMA.md](./docs/ESPECIFICACAO-PROTOTIPO-FIGMA.md) e detalha Explorar/TMDB como tela inicial, filtros, detalhes, favoritos e perfil.
 
 ## Entregas do semestre
 
@@ -187,7 +173,7 @@ Conforme o escopo do SENAI: planejamento e requisitos; cronograma e divisão de 
 ## Limitações conhecidas e próximos passos
 
 - O protótipo Figma deve ser conferido junto às telas finais e aos requisitos da atividade.
-- Os testes funcionais dependem de execução local com MySQL e GD habilitado.
+- Os testes funcionais dependem de execução local com MySQL e token TMDB configurado.
 - O projeto é acadêmico e não deve ser publicado em produção sem revisão adicional de segurança, backup e política de acesso.
 
 ---

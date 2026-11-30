@@ -47,6 +47,5 @@ if ($basePath === '') {
     }
 }
 define('BASE_URL', $basePath === '' ? '/' : '/' . $basePath . '/');
-define('UPLOAD_DIR', dirname(__DIR__) . '/uploads/');
 
 date_default_timezone_set('America/Sao_Paulo');

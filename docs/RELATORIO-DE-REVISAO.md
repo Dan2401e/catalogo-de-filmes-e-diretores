@@ -8,8 +8,8 @@ A revisão foi feita sobre o código incluído no ZIP e comparada com a estrutur
 
 1. **Filtro por ano na descoberta TMDB:** a tela Explorar agora oferece seleção de ano e combina esse critério com pesquisa, gênero, diretor e categoria. O ano também é mantido nos chips removíveis, nos links de paginação e no retorno após favoritar um filme.
 2. **Responsividade dos filtros:** corrigida a grade em telas entre 601 e 820 px, que usava itens com `span` de 3/6 colunas sem declarar a grade de 12 colunas esperada.
-3. **Especificação do Figma:** reescrita para descrever as telas reais do produto atual. A tela inicial autenticada é Explorar/TMDB; Favoritos, detalhes de filme/diretor e Perfil fazem parte do fluxo principal. CRUD local de filmes e diretores fica documentado como módulo de gestão separado.
-4. **Documentação:** README, modelagem e roteiro de testes foram alinhados ao filtro por ano e ao comportamento atual da aplicação.
+3. **Especificação do Figma:** reescrita para descrever as telas reais do produto atual. A tela inicial autenticada é Explorar/TMDB; Favoritos, detalhes de filme/diretor e Perfil fazem parte do fluxo principal. Os endpoints de CRUD local de filmes e diretores foram posteriormente removidos.
+4. **Documentação:** README, modelagem, requisitos e roteiro de testes foram alinhados à descoberta TMDB e ao comportamento atual da aplicação.
 5. **Higiene do pacote:** `config/local.php` foi removido da distribuição porque contém configurações locais e valores preenchidos. O arquivo de exemplo permanece disponível; o arquivo real continua ignorado pelo Git.
 
 ## Verificações executadas
@@ -26,7 +26,7 @@ Não foi possível executar testes integrados nesta sessão porque o ambiente de
 - importação do banco e migrações;
 - login, cadastro, recuperação e OAuth;
 - consultas reais ao TMDB e filtro por ano em conjunto com os demais filtros;
-- CRUD e uploads de imagens;
+- descoberta, filtros e favoritos integrados ao TMDB;
 - favoritos e ação de desfazer;
 - comportamento visual em navegador desktop, tablet e celular.
 

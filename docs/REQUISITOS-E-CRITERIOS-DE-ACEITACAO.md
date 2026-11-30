@@ -6,29 +6,31 @@
 |---|---|---|
 | RF01 | Criar conta e autenticar usuário | Usuário cadastra e-mail, nome de usuário e senha forte; entra com e-mail ou usuário e recebe mensagem genérica para credenciais inválidas. |
 | RF02 | Proteger páginas internas | Acesso sem sessão ativa redireciona para o login. |
+| RF03 | Descobrir filmes e diretores no TMDB | Explorar exibe catálogo, detalhes e filmografia obtidos pelo backend da API TMDB. |
+| RF04 | Pesquisar filmes ou diretores | A pesquisa por título ou nome de diretor retorna resultados do TMDB. |
+| RF05 | Filtrar catálogo | Diretor popular, gêneros disponíveis, ano e categoria podem ser combinados e preservados na paginação. |
+| RF06 | Manter favoritos por usuário | Usuário pode favoritar, buscar, ordenar, remover e desfazer a remoção sem afetar outras contas. |
+| RF07 | Autenticar por provedores sociais | Google/GitHub aparecem e autenticam somente quando configurados. |
+| RF08 | Recuperar senha | Link de uso único expira e a resposta não confirma se a conta existe. |
+| RF09 | Informar carregamento e resultados vazios | Explorar e Favoritos apresentam estados de carregamento, erro e lista vazia de forma clara. |
+| RF10 | Atribuir a fonte TMDB | A interface inclui o aviso de que o produto usa a API TMDB sem endosso ou certificação. |
 | RF11 | Proteger formulários de autenticação | CSRF, limitação de tentativas, cookie de sessão protegido e token de permanência rotativo. |
-| RF12 | Recuperar senha | Enviar link de uso único para o e-mail cadastrado, com expiração e sem revelar se a conta existe. |
-| RF03 | CRUD de diretores | Criar, listar, editar e excluir diretor sem obras vinculadas. |
-| RF04 | CRUD de filmes | Criar, listar, editar e excluir filme com diretor existente. |
-| RF05 | Relacionar filme a diretor | O formulário oferece diretores cadastrados e grava a chave estrangeira. |
-| RF06 | Restringir exclusão de diretor vinculado | A tentativa de excluir diretor com filmes deve ser bloqueada. |
-| RF07 | Upload de imagens | JPG, PNG e WEBP válidos são processados e redimensionados; arquivos inválidos são rejeitados. |
-| RF08 | Validar trailer | Aceitar URL de vídeo válido do YouTube e rejeitar outros domínios ou identificadores inválidos. |
-| RF09 | Biblioteca com filtros | Busca geral, diretor, gênero e ano podem ser combinados. |
-| RF10 | Editar/excluir pela biblioteca | As ações devem funcionar e retornar à consulta com os filtros preservados. |
+| RF12 | Proteger credenciais TMDB | O token é configurado no servidor e nunca enviado ao HTML ou JavaScript. |
 
 ## Requisitos não funcionais
 
 - HTML5 e CSS3 puro, sem framework CSS.
-- PHP com PDO e prepared statements nativos na autenticação; mysqli preparado no catálogo legado.
+- PHP com prepared statements; filmes e diretores são obtidos da API TMDB.
 - MySQL com InnoDB e `utf8mb4`.
 - Senhas com `password_hash()` e `password_verify()`.
 - Proteção CSRF, validação de dados e escape de saída.
 - Interface responsiva e navegação acessível por teclado.
-- Uploads processados com GD e bloqueio de execução de scripts na pasta pública.
+- Tabelas legadas de filmes e diretores são preservadas, mas não usadas pelo fluxo atual.
 
 ## Prioridades
 
-**Must Have:** login, sessões, CRUD de diretores e filmes, banco relacional, vínculo e integridade referencial.  
-**Should Have:** busca, filtros combináveis, validações, uploads e responsividade.  
-**Could Have:** favoritos, avaliações, paginação e integração com APIs externas (fora do escopo mínimo atual).
+**Must Have:** login, sessões, integração TMDB, busca/filtros e favoritos por usuário.
+
+**Should Have:** OAuth, recuperação de senha, paginação, acessibilidade e responsividade.
+
+**Could Have:** melhorias de recomendações, coleções e descoberta personalizadas.

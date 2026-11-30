@@ -13,9 +13,8 @@ O protótipo deve seguir as telas e os fluxos implementados no projeto:
 - Perfil da conta.
 - Cadastro, login, logout, recuperação e redefinição de senha.
 - Login Google/GitHub apenas quando o respectivo provedor estiver configurado.
-- Módulos internos de gerenciamento de diretores e filmes (CRUD local), que existem no código e devem aparecer como telas de apoio/gestão, não como a home pública.
 
-A integração TMDB é a fonte do catálogo de descoberta; os módulos de CRUD local continuam disponíveis para o escopo acadêmico. Não misturar os dois conjuntos de dados nos mesmos cards sem indicar sua origem.
+O catálogo e os dados de filmes e diretores vêm do TMDB. A aplicação não oferece cadastro, edição ou exclusão local desses registros; os dados locais de usuários, favoritos e cache ficam no MySQL.
 
 ## 2. Direção visual — tokens iguais ao site
 
@@ -91,13 +90,9 @@ Criar versões Desktop (1440 × 1000) e Mobile (390 × 844) para as telas princi
 - Card com avatar/inicial, nome de usuário, e-mail e data de cadastro.
 - Estado de e-mail não informado.
 
-### G. Gestão local — telas secundárias do escopo acadêmico
+### G. Fonte do catálogo
 
-Estas páginas existem no código (`diretores/index.php` e `filmes/index.php`) e devem ser representadas em uma seção separada chamada “Gestão do catálogo”, sem alterar a navegação principal que hoje é Explorar/Favoritos.
-
-1. **Diretores:** formulário com nome, nacionalidade, data de nascimento, biografia e upload de foto; tabela/listagem com editar e excluir; confirmação/erro quando o diretor possui filmes vinculados.
-2. **Filmes:** formulário com diretor, título, ano, gênero, sinopse, link de trailer e upload de capa; listagem com editar e excluir.
-3. Estados de validação, sucesso, erro, confirmação e vazio.
+Não criar telas de gerenciamento local de filmes ou diretores. A exploração, pesquisa, detalhes e filmografia devem representar os dados retornados pela API TMDB. Favoritos são a única coleção de filmes mantida por usuário no banco local.
 
 ## 4. Componentes e variantes
 

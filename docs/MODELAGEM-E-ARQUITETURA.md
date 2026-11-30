@@ -7,18 +7,14 @@ Navegador (HTML5 + CSS3 + JavaScript)
                 |
                 v
        Apache / PHP (XAMPP)
-                |
- PDO prepared statements (auth) + mysqli (catalog)
-                |
-                v
-          MySQL / InnoDB
-          /      |      \\
-     usuarios diretores filmes
-                         |
-                   diretor_id (FK)
+          /             \
+         v               v
+ MySQL / InnoDB       API TMDB
+ contas, favoritos    filmes, diretores,
+ autenticação, cache  detalhes e filmografia
 ```
 
-## Entidades
+## Dados ativos
 
 ### usuarios
 - `id`: chave primária auto incremento.
@@ -30,6 +26,13 @@ Navegador (HTML5 + CSS3 + JavaScript)
 - `auth_login_attempts`: contador e bloqueio temporário por IP/identificador.
 - `auth_remember_tokens`: selector e hash do validator para sessões persistentes rotativas.
 - `auth_password_resets`: tokens de uso único e expiração para redefinição de senha.
+- `oauth_accounts`: associação segura às identidades dos provedores sociais.
+- `favoritos`: IDs TMDB e metadados dos filmes salvos por cada usuário.
+- `tmdb_cache`: respostas temporárias da API para reduzir chamadas repetidas.
+
+## Tabelas legadas preservadas
+
+As tabelas `diretores` e `filmes` ainda constam no esquema SQL para compatibilidade com bancos já instalados. A aplicação atual não as consulta nem oferece operações de cadastro, edição ou exclusão de filmes e diretores. Os dados existentes não são apagados.
 
 ### diretores
 - `id`: chave primária auto incremento.
@@ -42,12 +45,8 @@ Navegador (HTML5 + CSS3 + JavaScript)
 - `titulo`, `ano`, `genero`, `sinopse`, `trailer_link`, `capa`.
 - `criado_em`: data de criação.
 
-## Cardinalidade
+Essas tabelas legadas mantêm a chave estrangeira `filmes.diretor_id` com `ON DELETE RESTRICT`.
 
-`DIRETORES (1) ---- (N) FILMES`.
+## Consultas de catálogo
 
-Cada filme pertence a um diretor. Um diretor pode possuir nenhum, um ou vários filmes. A regra `ON DELETE RESTRICT` impede remover um diretor enquanto houver filmes associados.
-
-## Consultas da biblioteca
-
-A biblioteca local de gerenciamento monta uma consulta SQL dinâmica, mas todos os valores recebidos do usuário são enviados por prepared statements. Seus filtros são independentes e combináveis: busca textual, diretor, gênero e ano. A experiência principal de descoberta também consulta o TMDB e combina pesquisa, diretor, gênero, ano e categoria.
+Filmes, diretores, detalhes e filmografias são obtidos do TMDB pelo backend PHP. O navegador não recebe o token da API. O MySQL guarda autenticação, favoritos e cache; não é a fonte dos cards exibidos em Explorar.
