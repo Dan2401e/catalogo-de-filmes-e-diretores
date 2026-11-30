@@ -50,4 +50,4 @@ Cada filme pertence a um diretor. Um diretor pode possuir nenhum, um ou vários 
 
 ## Consultas da biblioteca
 
-A biblioteca monta uma consulta SQL dinâmica, mas todos os valores recebidos do usuário são enviados por prepared statements. Os filtros são independentes e combináveis: busca textual, diretor, gênero e ano.
+A biblioteca local de gerenciamento monta uma consulta SQL dinâmica, mas todos os valores recebidos do usuário são enviados por prepared statements. Seus filtros são independentes e combináveis: busca textual, diretor, gênero e ano. A experiência principal de descoberta também consulta o TMDB e combina pesquisa, diretor, gênero, ano e categoria.

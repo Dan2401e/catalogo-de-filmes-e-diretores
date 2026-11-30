@@ -32,7 +32,7 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 - CRUD de filmes, incluindo diretor relacionado, sinopse, gênero, ano, capa e trailer.
 - Bloqueio de exclusão de diretores que possuam filmes vinculados (`ON DELETE RESTRICT`).
 - Upload de imagens JPG, PNG e WEBP, com validação de MIME e redimensionamento via GD para até 1600 × 1600 px.
-- Descoberta TMDB com busca por título/diretor, filtros de gênero/categoria e combobox de diretores populares.
+- Descoberta TMDB com busca por título/diretor, filtros combináveis de gênero, ano e categoria, além de combobox de diretores populares.
 - Cards com nota, ano, gêneros e sinopse; favoritos com pesquisa, ordenação e desfazer remoção.
 - Layout responsivo com tokens visuais compartilhados, menu de conta e atribuição TMDB no rodapé.
 - Edição e exclusão a partir da biblioteca, preservando os filtros ativos.
@@ -176,9 +176,9 @@ A equipe deve acompanhar as Sprints, integrar os módulos, registrar alteraçõe
 
 ## Protótipo Figma
 
-Link compartilhado pela equipe: https://www.figma.com/proto/LLr9U5Hm5KBIAtBJKsUnYC/Cat%C3%A1logo-de-Filmes-e-Diretores-%E2%80%93-Prot%C3%B3tipo
+[Protótipo do CineCatalog — Figma](https://www.figma.com/design/lJLOE47KVAiQvpXXDaEagk)
 
-A especificação de telas e estados está em `docs/ESPECIFICACAO-PROTOTIPO-FIGMA.md`. O protótipo deve ser conferido e atualizado no Figma com permissão de edição.
+O protótipo apresenta as principais telas e fluxos da interface atual do CineCatalog. A especificação revisada está em [docs/ESPECIFICACAO-PROTOTIPO-FIGMA.md](./docs/ESPECIFICACAO-PROTOTIPO-FIGMA.md) e detalha Explorar/TMDB como tela inicial, filtros, detalhes, favoritos, perfil e módulos de gestão local.
 
 ## Entregas do semestre
 

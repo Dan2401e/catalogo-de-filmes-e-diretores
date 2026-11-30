@@ -19,7 +19,7 @@ Execute no Apache com MySQL, PHP `pdo_mysql`, `mysqli`, `fileinfo` e `gd` habili
 | 13 | Enviar link de outro domínio | Link rejeitado | Pendente |
 | 14 | Enviar imagem acima de 3 MB ou arquivo não-imagem | Upload rejeitado | Pendente |
 | 15 | Enviar imagem grande válida | Imagem redimensionada para no máximo 1600 × 1600 | Pendente |
-| 16 | Combinar pesquisa, diretor popular, gênero e categoria | Resultado respeita os filtros selecionados, sem filtro de ano | Pendente |
+| 16 | Combinar pesquisa, diretor popular, gênero, ano e categoria | Resultado respeita os filtros selecionados e preserva os filtros na paginação | Pendente |
 | 17 | Editar filme pela biblioteca | Retorna à biblioteca com filtros preservados | Pendente |
 | 18 | Excluir filme pela biblioteca | Filme e capa removidos; filtros preservados | Pendente |
 | 19 | Testar em celular | Layout utilizável sem rolagem horizontal geral | Pendente |

@@ -3,6 +3,8 @@ require_once __DIR__ . '/includes/auth.php';
 $tmdb = tmdb_client();
 $busca = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $genero = filter_input(INPUT_GET, 'genero', FILTER_VALIDATE_INT) ?: 0;
+$anoInformado = filter_input(INPUT_GET, 'ano', FILTER_VALIDATE_INT);
+$ano = is_int($anoInformado) && $anoInformado >= 1888 && $anoInformado <= ((int) date('Y') + 1) ? $anoInformado : 0;
 $diretorId = $busca === '' ? (filter_input(INPUT_GET, 'diretor_id', FILTER_VALIDATE_INT) ?: 0) : 0;
 $pagina = max(1, filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT) ?: 1);
 $colecao = in_array($_GET['colecao'] ?? '', ['popular', 'now_playing', 'top_rated', 'upcoming'], true)
@@ -25,7 +27,7 @@ if ($diretorId) {
     }
 }
 if ($busca !== '') {
-    $filmesPorTitulo = $tmdb->get('search/movie', ['query' => $busca, 'page' => $pagina]);
+    $filmesPorTitulo = $tmdb->get('search/movie', ['query' => $busca, 'page' => $pagina, 'primary_release_year' => $ano ?: null]);
     $pessoas = $tmdb->get('search/person', ['query' => $busca, 'page' => 1]);
     if (!$filmesPorTitulo && !$pessoas) {
         $resultado = null;
@@ -53,7 +55,11 @@ if ($busca !== '') {
 
         $filmesEncontrados = array_values(array_filter(
             $filmesEncontrados,
-            static fn(array $filme): bool => !$genero || in_array($genero, $filme['genre_ids'] ?? [], true)
+            static function (array $filme) use ($genero, $ano): bool {
+                if ($genero && !in_array($genero, $filme['genre_ids'] ?? [], true)) return false;
+                if ($ano && (int) substr((string) ($filme['release_date'] ?? ''), 0, 4) !== $ano) return false;
+                return true;
+            }
         ));
         usort($filmesEncontrados, static fn(array $a, array $b): int => ($b['popularity'] ?? 0) <=> ($a['popularity'] ?? 0));
 
@@ -68,11 +74,12 @@ if ($busca !== '') {
     if ($creditos) {
         $filmesDiretor = array_values(array_filter(
             $creditos['crew'] ?? [],
-            static function (array $filme) use ($genero, $colecao): bool {
+            static function (array $filme) use ($genero, $ano, $colecao): bool {
                 if (($filme['job'] ?? '') !== 'Director') return false;
                 if ($genero && !in_array($genero, $filme['genre_ids'] ?? [], true)) return false;
 
                 $data = (string) ($filme['release_date'] ?? '');
+                if ($ano && (int) substr($data, 0, 4) !== $ano) return false;
                 $hoje = date('Y-m-d');
                 if ($colecao === 'now_playing' && ($data < date('Y-m-d', strtotime('-45 days')) || $data > $hoje)) return false;
                 if ($colecao === 'upcoming' && ($data < $hoje || $data === '')) return false;
@@ -100,6 +107,7 @@ if ($busca !== '') {
     $filtros = [
         'page' => $pagina,
         'with_genres' => $genero ?: null,
+        'primary_release_year' => $ano ?: null,
         'sort_by' => 'popularity.desc',
         'region' => 'BR',
     ];
@@ -131,6 +139,7 @@ $categorias = [
 $parametrosAtivos = [
     'q' => $busca ?: null,
     'genero' => $genero ?: null,
+    'ano' => $ano ?: null,
     'diretor_id' => $diretorId ?: null,
     'colecao' => $colecao !== 'popular' ? $colecao : null,
 ];
@@ -138,6 +147,7 @@ $filtrosAtivos = [];
 foreach ([
     'q' => ['Pesquisa: ' . $busca, 'Remover pesquisa'],
     'genero' => [$generosPorId[$genero] ?? '', 'Remover gênero'],
+    'ano' => [$ano ? (string) $ano : '', 'Remover ano'],
     'diretor_id' => [$diretorSelecionado['name'] ?? '', 'Remover diretor'],
     'colecao' => [$categorias[$colecao] ?? '', 'Remover categoria'],
 ] as $chave => [$rotulo, $ariaLabel]) {
@@ -188,6 +198,18 @@ require_once __DIR__ . '/includes/header.php';
                     <button type="button" role="option" data-value="" aria-selected="<?= $genero ? 'false' : 'true' ?>">Todos</button>
                     <?php foreach ($generos as $g): ?><button type="button" role="option" data-value="<?= (int) $g['id'] ?>" aria-selected="<?= $genero === (int) $g['id'] ? 'true' : 'false' ?>"><?= e($g['name']) ?></button><?php endforeach; ?>
                 </div>
+            </div>
+        </div>
+        <div class="field custom-field">
+            <label for="ano">Ano de lançamento</label>
+            <div class="native-select">
+                <select id="ano" name="ano">
+                    <option value="">Todos os anos</option>
+                    <?php for ($anoOpcao = (int) date('Y') + 1; $anoOpcao >= 1888; $anoOpcao--): ?>
+                        <option value="<?= $anoOpcao ?>" <?= $ano === $anoOpcao ? 'selected' : '' ?>><?= $anoOpcao ?></option>
+                    <?php endfor; ?>
+                </select>
+                <span class="select-chevron" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m5 7.5 5 5 5-5"/></svg></span>
             </div>
         </div>
         <div class="field custom-field">
@@ -248,7 +270,7 @@ require_once __DIR__ . '/includes/header.php';
                     }
                     ?>
                     <input type="hidden" name="generos" value="<?= e(implode(', ', array_slice($nomesGeneros, 0, 3))) ?>">
-                    <input type="hidden" name="retorno" value="<?= e('biblioteca-tmdb.php?' . http_build_query(['q' => $busca, 'genero' => $genero ?: null, 'diretor_id' => $diretorId ?: null, 'colecao' => $colecao, 'pagina' => $pagina])) ?>">
+                    <input type="hidden" name="retorno" value="<?= e('biblioteca-tmdb.php?' . http_build_query(['q' => $busca, 'genero' => $genero ?: null, 'ano' => $ano ?: null, 'diretor_id' => $diretorId ?: null, 'colecao' => $colecao, 'pagina' => $pagina])) ?>">
                     <button class="favorite-button" type="submit" aria-label="Adicionar <?= e($filme['title'] ?? 'filme') ?> aos favoritos" title="Adicionar aos favoritos">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
                     </button>
@@ -265,9 +287,9 @@ require_once __DIR__ . '/includes/header.php';
     </div>
     <?php if ($totalPaginas > 1): ?>
         <div class="pagination">
-            <?php if ($pagina > 1): ?><a class="btn btn-outline" href="<?= e(url('biblioteca-tmdb.php?' . http_build_query(['q' => $busca, 'genero' => $genero ?: null, 'diretor_id' => $diretorId ?: null, 'colecao' => $colecao, 'pagina' => $pagina - 1]))) ?>">← Anterior</a><?php endif; ?>
+            <?php if ($pagina > 1): ?><a class="btn btn-outline" href="<?= e(url('biblioteca-tmdb.php?' . http_build_query(['q' => $busca, 'genero' => $genero ?: null, 'ano' => $ano ?: null, 'diretor_id' => $diretorId ?: null, 'colecao' => $colecao, 'pagina' => $pagina - 1]))) ?>">← Anterior</a><?php endif; ?>
             <span>Página <?= $pagina ?> de <?= $totalPaginas ?></span>
-            <?php if ($pagina < $totalPaginas): ?><a class="btn btn-outline" href="<?= e(url('biblioteca-tmdb.php?' . http_build_query(['q' => $busca, 'genero' => $genero ?: null, 'diretor_id' => $diretorId ?: null, 'colecao' => $colecao, 'pagina' => $pagina + 1]))) ?>">Próxima →</a><?php endif; ?>
+            <?php if ($pagina < $totalPaginas): ?><a class="btn btn-outline" href="<?= e(url('biblioteca-tmdb.php?' . http_build_query(['q' => $busca, 'genero' => $genero ?: null, 'ano' => $ano ?: null, 'diretor_id' => $diretorId ?: null, 'colecao' => $colecao, 'pagina' => $pagina + 1]))) ?>">Próxima →</a><?php endif; ?>
         </div>
     <?php endif; ?>
 <?php endif; ?>
