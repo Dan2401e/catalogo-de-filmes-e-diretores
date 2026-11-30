@@ -23,6 +23,8 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 ## Funcionalidades
 
 - Cadastro de usuários com senha armazenada por `password_hash()` e login com `password_verify()`; conta de demonstração local `admin` / `123` para avaliação.
+- Login social por Google e GitHub, habilitado individualmente após configurar credenciais.
+- Identidades sociais vinculadas ao ID imutável do provedor; contas não são mescladas automaticamente por e-mail.
 - Sessões protegidas e encerramento de sessão.
 - CRUD de diretores, incluindo foto, biografia e nacionalidade.
 - CRUD de filmes, incluindo diretor relacionado, sinopse, gênero, ano, capa e trailer.
@@ -61,6 +63,7 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 
 - XAMPP com Apache e MySQL/MariaDB.
 - PHP 8.1 ou superior, com extensões `mysqli`, `fileinfo` e `gd` habilitadas.
+- Composer para instalar a biblioteca de login OpenID Connect.
 - MySQL 8.0 ou versão compatível com `InnoDB` e `utf8mb4`.
 - Navegador atualizado.
 
@@ -79,19 +82,32 @@ Abra `C:\xampp\php\php.ini`, localize as linhas das extensões `mysqli`, `filein
 
 3. Abra `http://localhost/phpmyadmin`, importe `database/catalogo_filmes.sql` e confirme a criação do banco `catalogo_filmes`.
 4. Copie `config/local.example.php` para `config/local.php` e ajuste host, usuário, senha, banco e porta conforme seu MySQL. O arquivo `local.php` é ignorado pelo Git.
-5. Confirme que `uploads/diretores` e `uploads/filmes` possuem permissão de escrita para o Apache.
-6. Acesse `http://localhost/catalogo-de-filmes-e-diretores/login.php`. O SQL cria uma conta de demonstração local: usuário `admin`, senha `123`.
-7. Para uso da equipe, crie uma conta própria em `cadastro.php`. Remova ou altere a conta de demonstração antes de qualquer publicação fora do ambiente acadêmico..
+5. Instale as dependências PHP executando `composer install` na pasta do projeto.
+6. Confirme que `uploads/diretores` e `uploads/filmes` possuem permissão de escrita para o Apache.
+7. Acesse `http://localhost/catalogo-de-filmes-e-diretores/login.php`. O SQL cria uma conta de demonstração local: usuário `admin`, senha `123`.
+8. Para uso da equipe, crie uma conta própria em `cadastro.php`. Remova ou altere a conta de demonstração antes de qualquer publicação fora do ambiente acadêmico.
 
 > O projeto deve ser executado pelo Apache do XAMPP. O Live Server do VS Code não interpreta PHP.
 
+## Configurar login social
+
+1. Defina `base_url` em `config/local.php` para a URL pública exata da aplicação, terminando com `/`. Para o exemplo local: `http://localhost/catalogo-de-filmes-e-diretores/`. Em produção, use HTTPS.
+2. Crie uma aplicação OAuth/OIDC no provedor desejado e cadastre como callback a URL formada por `base_url` + `oauth-callback.php?provider=<provedor>`. Exemplos:
+   - Google: `.../oauth-callback.php?provider=google` (cliente OAuth do tipo Web).
+   - GitHub: `.../oauth-callback.php?provider=github` (OAuth App).
+3. Copie os IDs e segredos somente para os campos correspondentes em `config/local.php` (`oauth.google`, `oauth.github`). Nunca coloque segredos no Git nem os envie pelo chat.
+4. Os botões aparecem somente para provedores configurados. No primeiro acesso é criada uma conta local com senha aleatória, sem acesso por senha local. Uma conta existente com o mesmo e-mail não é vinculada: entre pela conta original e use apenas o provedor ao qual ela já está associada.
+5. O fluxo valida `state` e `nonce` (OIDC), assinatura e claims do ID token; no GitHub exige e-mail verificado quando houver e-mail associado. Em banco já instalado, aplique `database/migrations/001_oauth_accounts.sql`; instalações novas já criam a tabela pelo script principal.
+
 ## Banco de dados
 
-O script SQL cria três tabelas:
+O script SQL cria as tabelas:
 
 - `usuarios`: credenciais e data de criação.
 - `diretores`: dados biográficos e fotografia.
 - `filmes`: dados cinematográficos, capa, trailer e chave estrangeira `diretor_id`.
+- `oauth_accounts`: associação de usuários às identidades dos provedores sociais.
+- `favoritos` e `tmdb_cache`: favoritos individuais e cache da API TMDB.
 
 A relação é de um diretor para muitos filmes. A chave estrangeira usa `ON DELETE RESTRICT` para preservar a integridade referencial.
 
@@ -114,6 +130,7 @@ Use esta lista durante a validação no XAMPP. Marque os itens somente depois de
 
 - [ ] Importar o banco e estabelecer conexão.
 - [ ] Criar conta, entrar e sair.
+- [ ] Configurar e testar ao menos um provedor OAuth; confirmar que e-mails iguais não mesclam contas.
 - [ ] Confirmar que páginas internas redirecionam visitantes sem sessão.
 - [ ] Cadastrar, editar e excluir um diretor sem filmes.
 - [ ] Tentar excluir diretor com filme vinculado e confirmar o bloqueio.

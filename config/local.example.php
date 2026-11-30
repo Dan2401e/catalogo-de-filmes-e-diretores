@@ -17,12 +17,5 @@ return [
     'oauth' => [
         'google' => ['client_id' => '', 'client_secret' => ''],
         'github' => ['client_id' => '', 'client_secret' => ''],
-        'microsoft' => ['client_id' => '', 'client_secret' => '', 'tenant' => 'common'],
-        'apple' => [
-            'client_id' => '',
-            'team_id' => '',
-            'key_id' => '',
-            'private_key_path' => '',
-        ],
     ],
 ];

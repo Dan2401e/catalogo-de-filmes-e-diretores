@@ -8,17 +8,14 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_only_cookies', '1');
     ini_set('session.cookie_httponly', '1');
     $httpsAtivo = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    $appleOauthRequest = in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['oauth-start.php', 'oauth-callback.php'], true)
-        && ($_GET['provider'] ?? '') === 'apple';
-    $sameSite = $appleOauthRequest && $httpsAtivo ? 'None' : 'Lax';
-    ini_set('session.cookie_samesite', $sameSite);
+    ini_set('session.cookie_samesite', 'Lax');
 
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
         'secure' => $httpsAtivo,
         'httponly' => true,
-        'samesite' => $sameSite,
+        'samesite' => 'Lax',
     ]);
 
     session_start();

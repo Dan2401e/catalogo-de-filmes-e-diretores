@@ -8,7 +8,6 @@
     "ext-json": "*",
     "ext-mbstring": "*",
     "ext-openssl": "*",
-    "firebase/php-jwt": "^6.11",
     "jumbojett/openid-connect-php": "^1.0"
   },
   "config": {

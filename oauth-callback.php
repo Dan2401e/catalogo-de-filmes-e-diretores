@@ -2,7 +2,7 @@
 require_once __DIR__ . '/config/oauth.php';
 
 $provider = is_string($_GET['provider'] ?? null) ? $_GET['provider'] : '';
-if (!in_array($provider, ['google', 'github', 'microsoft', 'apple'], true) || !oauth_provider_ready($provider)) {
+if (!in_array($provider, ['google', 'github'], true) || !oauth_provider_ready($provider)) {
     mensagem('erro', 'Não foi possível validar esse login social.');
     redirecionar('login.php');
 }
@@ -37,15 +37,6 @@ try {
             if (is_string($claims->{$claimName} ?? null) && $claims->{$claimName} !== '') {
                 $displayName = $claims->{$claimName};
                 break;
-            }
-        }
-
-        if ($provider === 'apple' && is_string($_POST['user'] ?? null)) {
-            $appleUser = json_decode($_POST['user'], true);
-            if (is_array($appleUser) && is_array($appleUser['name'] ?? null)) {
-                $firstName = is_string($appleUser['name']['firstName'] ?? null) ? $appleUser['name']['firstName'] : '';
-                $lastName = is_string($appleUser['name']['lastName'] ?? null) ? $appleUser['name']['lastName'] : '';
-                $displayName = trim($firstName . ' ' . $lastName) ?: $displayName;
             }
         }
 

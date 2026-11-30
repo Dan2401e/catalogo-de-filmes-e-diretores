@@ -10,9 +10,9 @@ function oauth_settings(): array
     $local = is_file($localFile) ? require $localFile : [];
     $settings = is_array($local) && is_array($local['oauth'] ?? null) ? $local['oauth'] : [];
 
-    foreach (['google', 'github', 'microsoft', 'apple'] as $provider) {
+    foreach (['google', 'github'] as $provider) {
         $settings[$provider] = is_array($settings[$provider] ?? null) ? $settings[$provider] : [];
-        foreach (['client_id', 'client_secret', 'tenant', 'team_id', 'key_id', 'private_key_path'] as $key) {
+        foreach (['client_id', 'client_secret'] as $key) {
             $environmentName = 'CINECATALOG_OAUTH_' . strtoupper($provider) . '_' . strtoupper($key);
             $environmentValue = getenv($environmentName);
             if (is_string($environmentValue) && $environmentValue !== '') {
@@ -50,16 +50,7 @@ function oauth_provider_ready(string $provider): bool
 {
     $config = oauth_settings()[$provider] ?? [];
     if (oauth_base_url() === '') return false;
-    if ($provider === 'apple') {
-        return !empty($config['client_id'])
-            && !empty($config['team_id'])
-            && !empty($config['key_id'])
-            && !empty($config['private_key_path'])
-            && str_starts_with(oauth_base_url(), 'https://')
-            && is_readable((string) $config['private_key_path']);
-    }
-
-    return in_array($provider, ['google', 'github', 'microsoft'], true)
+    return in_array($provider, ['google', 'github'], true)
         && !empty($config['client_id'])
         && !empty($config['client_secret']);
 }
@@ -120,57 +111,21 @@ function oauth_oidc_client(string $provider): Jumbojett\OpenIDConnectClient
 
     $issuer = match ($provider) {
         'google' => 'https://accounts.google.com',
-        'microsoft' => 'https://login.microsoftonline.com/' . rawurlencode((string) ($config['tenant'] ?? 'common')) . '/v2.0',
-        'apple' => 'https://appleid.apple.com',
         default => throw new RuntimeException('Provedor OpenID Connect inválido.'),
     };
 
     $clientSecret = (string) ($config['client_secret'] ?? '');
-    if ($provider === 'apple') {
-        $privateKeyPath = (string) $config['private_key_path'];
-        $privateKey = file_get_contents($privateKeyPath);
-        if (!is_string($privateKey) || $privateKey === '') {
-            throw new RuntimeException('A chave privada do Sign in with Apple não pôde ser lida.');
-        }
-        $now = time();
-        $clientSecret = Firebase\JWT\JWT::encode([
-            'iss' => (string) $config['team_id'],
-            'iat' => $now,
-            'exp' => $now + 86400 * 180,
-            'aud' => 'https://appleid.apple.com',
-            'sub' => (string) $config['client_id'],
-        ], $privateKey, 'ES256', (string) $config['key_id']);
-    }
-
     $client = new Jumbojett\OpenIDConnectClient(
         $issuer,
         (string) $config['client_id'],
         $clientSecret
     );
     $client->setRedirectURL(oauth_base_url() . 'oauth-callback.php?provider=' . rawurlencode($provider));
-    $client->addScope($provider === 'apple' ? ['email', 'name'] : ['profile', 'email']);
+    $client->addScope(['profile', 'email']);
     $client->setCodeChallengeMethod('S256');
 
     $caBundle = oauth_ca_bundle();
     if ($caBundle !== '') $client->setCertPath($caBundle);
-
-    if ($provider === 'microsoft') {
-        $tenant = (string) ($config['tenant'] ?? 'common');
-        $client->setIssuerValidator(static function (string $issuer) use ($tenant): bool {
-            if (preg_match('/\A[0-9a-f-]{36}\z/i', $tenant)) {
-                return hash_equals(
-                    'https://login.microsoftonline.com/' . strtolower($tenant) . '/v2.0',
-                    strtolower($issuer)
-                );
-            }
-            return (bool) preg_match(
-                '~\Ahttps://login\.microsoftonline\.com/[0-9a-f-]{36}/v2\.0\z~i',
-                $issuer
-            );
-        });
-    } elseif ($provider === 'apple') {
-        $client->addAuthParam(['response_mode' => 'form_post']);
-    }
 
     return $client;
 }
@@ -221,7 +176,7 @@ function oauth_github_identity(string $code, string $redirectUri): array
 function oauth_login_identity(string $provider, string $providerUserId, ?string $email, string $displayName): void
 {
     global $conexao;
-    if (!in_array($provider, ['google', 'github', 'microsoft', 'apple'], true) || $providerUserId === '') {
+    if (!in_array($provider, ['google', 'github'], true) || $providerUserId === '') {
         throw new RuntimeException('Identidade OAuth inválida.');
     }
 

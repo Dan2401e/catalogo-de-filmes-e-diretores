@@ -32,8 +32,6 @@ $pageTitle = 'Entrar';
 $provedoresOAuth = [
     'google' => 'Google',
     'github' => 'GitHub',
-    'microsoft' => 'Microsoft',
-    'apple' => 'Apple',
 ];
 $provedoresDisponiveis = array_filter(
     $provedoresOAuth,

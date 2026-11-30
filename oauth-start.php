@@ -2,7 +2,7 @@
 require_once __DIR__ . '/config/oauth.php';
 
 $provider = is_string($_GET['provider'] ?? null) ? $_GET['provider'] : '';
-if (!in_array($provider, ['google', 'github', 'microsoft', 'apple'], true) || !oauth_provider_ready($provider)) {
+if (!in_array($provider, ['google', 'github'], true) || !oauth_provider_ready($provider)) {
     mensagem('erro', 'Esse login social ainda não está configurado.');
     redirecionar('login.php');
 }
