@@ -15,7 +15,11 @@ $diretorSelecionado = null;
 if ($diretorId) {
     $pessoa = $tmdb->get('person/' . $diretorId);
     if ($pessoa && isset($pessoa['name'])) {
-        $diretorSelecionado = ['id' => $diretorId, 'name' => (string) ($pessoa['name'] ?? '')];
+        $diretorSelecionado = [
+            'id' => $diretorId,
+            'name' => (string) ($pessoa['name'] ?? ''),
+            'profile_path' => is_string($pessoa['profile_path'] ?? null) ? $pessoa['profile_path'] : null,
+        ];
     } else {
         $diretorId = 0;
     }
@@ -114,13 +118,45 @@ if ($busca !== '') {
 }
 $filmes = is_array($resultado['results'] ?? null) ? $resultado['results'] : [];
 $totalPaginas = min(500, (int) ($resultado['total_pages'] ?? 1));
+$generosPorId = [];
+foreach ($generos as $itemGenero) {
+    $generosPorId[(int) $itemGenero['id']] = (string) $itemGenero['name'];
+}
+$categorias = [
+    'popular' => 'Populares',
+    'now_playing' => 'Em cartaz',
+    'top_rated' => 'Mais bem avaliados',
+    'upcoming' => 'Próximos lançamentos',
+];
+$parametrosAtivos = [
+    'q' => $busca ?: null,
+    'genero' => $genero ?: null,
+    'diretor_id' => $diretorId ?: null,
+    'colecao' => $colecao !== 'popular' ? $colecao : null,
+];
+$filtrosAtivos = [];
+foreach ([
+    'q' => ['Pesquisa: ' . $busca, 'Remover pesquisa'],
+    'genero' => [$generosPorId[$genero] ?? '', 'Remover gênero'],
+    'diretor_id' => [$diretorSelecionado['name'] ?? '', 'Remover diretor'],
+    'colecao' => [$categorias[$colecao] ?? '', 'Remover categoria'],
+] as $chave => [$rotulo, $ariaLabel]) {
+    if ($rotulo === '' || ($chave === 'q' && $busca === '') || ($chave === 'colecao' && $colecao === 'popular')) continue;
+    $parametrosSemFiltro = $parametrosAtivos;
+    unset($parametrosSemFiltro[$chave]);
+    $parametrosSemFiltro['pagina'] = null;
+    $filtrosAtivos[] = [
+        'label' => $rotulo,
+        'aria' => $ariaLabel,
+        'url' => url('biblioteca-tmdb.php?' . http_build_query(array_filter($parametrosSemFiltro))),
+    ];
+}
 
 $pageTitle = 'Descobrir filmes';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <div class="page-heading">
-    <div><p class="eyebrow">CATÁLOGO TMDB</p><h1>Explorar filmes</h1><p class="muted">Pesquise, filtre e descubra novas histórias.</p></div>
-    <a class="btn btn-outline" href="<?= e(url('meus-favoritos.php')) ?>">Meus favoritos</a>
+    <div><p class="eyebrow">CATÁLOGO TMDB</p><h1>Explorar filmes</h1><p class="muted">Encontre sua próxima história favorita.</p></div>
 </div>
 
 <?php if (!$tmdb->configurado()): ?>
@@ -130,43 +166,99 @@ require_once __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <section class="panel filter-panel">
-    <form method="get" class="filter-form tmdb-filter-form">
-        <div class="field search-field"><label for="q">Pesquisar filme ou diretor</label><input id="q" type="search" name="q" value="<?= e($busca) ?>" placeholder="Título do filme ou nome do diretor"></div>
-        <div class="field"><label for="genero">Gênero</label><select id="genero" name="genero"><option value="">Todos</option><?php foreach ($generos as $g): ?><option value="<?= (int) $g['id'] ?>" <?= $genero === (int) $g['id'] ? 'selected' : '' ?>><?= e($g['name']) ?></option><?php endforeach; ?></select></div>
-        <div class="field"><label for="director-id">Diretor popular</label><select id="director-id" name="diretor_id" data-popular-url="<?= e(url('diretores-populares.php')) ?>" data-genres-url="<?= e(url('generos-diretor.php')) ?>" data-selected-name="<?= e($diretorSelecionado['name'] ?? '') ?>" <?= $busca !== '' ? 'disabled' : '' ?>><option value=""><?= $diretorSelecionado ? 'Todos os diretores' : 'Carregando diretores...' ?></option><?php if ($diretorSelecionado): ?><option value="<?= (int) $diretorSelecionado['id'] ?>" selected><?= e($diretorSelecionado['name']) ?></option><?php endif; ?></select><small id="director-status" class="filter-hint" aria-live="polite">Selecione um diretor para ver os gêneros dos filmes dele.</small></div>
-        <div class="field"><label for="colecao">Categoria</label><select id="colecao" name="colecao" <?= $busca !== '' ? 'disabled' : '' ?>><option value="popular" <?= $colecao === 'popular' ? 'selected' : '' ?>>Populares</option><option value="now_playing" <?= $colecao === 'now_playing' ? 'selected' : '' ?>>Em cartaz</option><option value="top_rated" <?= $colecao === 'top_rated' ? 'selected' : '' ?>>Mais bem avaliados</option><option value="upcoming" <?= $colecao === 'upcoming' ? 'selected' : '' ?>>Próximos lançamentos</option></select></div>
-        <div class="filter-actions"><button class="btn btn-primary" type="submit">Buscar</button><a class="btn btn-outline" href="<?= e(url('biblioteca-tmdb.php')) ?>">Limpar</a></div>
+    <form method="get" class="filter-form tmdb-filter-form" id="movie-filters">
+        <div class="field search-field"><label for="q">Pesquisar filme ou diretor</label><input id="q" type="search" name="q" value="<?= e($busca) ?>" placeholder="Título ou nome do diretor"></div>
+        <div class="field director-field">
+            <label for="director-search">Diretor popular</label>
+            <input id="director-id" type="hidden" name="diretor_id" value="<?= $busca === '' && $diretorId ? (int) $diretorId : '' ?>" data-popular-url="<?= e(url('diretores-populares.php')) ?>" data-genres-url="<?= e(url('generos-diretor.php')) ?>" data-selected-name="<?= e($diretorSelecionado['name'] ?? '') ?>" data-selected-photo="<?= e($diretorSelecionado['profile_path'] ?? '') ?>" <?= $busca !== '' ? 'disabled' : '' ?>>
+            <div class="director-combobox">
+                <input id="director-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="director-options" aria-describedby="director-status" placeholder="Buscar diretor..." value="<?= $busca === '' ? e($diretorSelecionado['name'] ?? '') : '' ?>" <?= $busca !== '' ? 'disabled' : '' ?>>
+                <div id="director-options" class="combobox-options" role="listbox" hidden></div>
+            </div>
+            <small id="director-status" class="filter-hint" aria-live="polite"><?= $diretorSelecionado ? 'Gêneros disponíveis para este diretor.' : 'Busque ou escolha um diretor abaixo.' ?></small>
+        </div>
+        <div class="field custom-field">
+            <label id="genre-label">Gênero</label>
+            <input type="hidden" id="genero" name="genero" value="<?= $genero ?: '' ?>">
+            <div class="custom-select" data-custom-select>
+                <button class="select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="genre-label genre-selected" <?= $busca !== '' ? 'disabled' : '' ?>>
+                    <span id="genre-selected"><?= e($generosPorId[$genero] ?? 'Todos') ?></span><span class="select-chevron" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m5 7.5 5 5 5-5"/></svg></span>
+                </button>
+                <div class="select-options" role="listbox" hidden>
+                    <button type="button" role="option" data-value="" aria-selected="<?= $genero ? 'false' : 'true' ?>">Todos</button>
+                    <?php foreach ($generos as $g): ?><button type="button" role="option" data-value="<?= (int) $g['id'] ?>" aria-selected="<?= $genero === (int) $g['id'] ? 'true' : 'false' ?>"><?= e($g['name']) ?></button><?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+        <div class="field custom-field">
+            <label id="collection-label">Categoria</label>
+            <input type="hidden" id="colecao" name="colecao" value="<?= e($colecao) ?>">
+            <div class="custom-select" data-custom-select>
+                <button class="select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="collection-label collection-selected" <?= $busca !== '' ? 'disabled' : '' ?>>
+                    <span id="collection-selected"><?= e($categorias[$colecao]) ?></span><span class="select-chevron" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m5 7.5 5 5 5-5"/></svg></span>
+                </button>
+                <div class="select-options" role="listbox" hidden>
+                    <?php foreach ($categorias as $valor => $rotulo): ?><button type="button" role="option" data-value="<?= e($valor) ?>" aria-selected="<?= $colecao === $valor ? 'true' : 'false' ?>"><?= e($rotulo) ?></button><?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+        <div class="filter-actions"><button class="btn btn-primary" type="submit">Buscar</button><a class="btn btn-ghost" href="<?= e(url('biblioteca-tmdb.php')) ?>">Limpar</a></div>
     </form>
-    <?php if ($busca !== ''): ?><p class="filter-hint">Resultados por título e por filmes dirigidos por pessoas com esse nome. Limpe a pesquisa para usar os filtros de diretor popular e categoria.</p><?php endif; ?>
+    <?php if ($filtrosAtivos): ?>
+        <div class="active-filters" aria-label="Filtros aplicados">
+            <?php foreach ($filtrosAtivos as $filtro): ?>
+                <a class="filter-chip" href="<?= e($filtro['url']) ?>"><span><?= e($filtro['label']) ?></span><span class="sr-only"><?= e($filtro['aria']) ?></span><span aria-hidden="true">×</span></a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</section>
+
+<section class="director-section" aria-labelledby="director-section-title">
+    <div class="section-heading director-section-heading"><div><p class="eyebrow">EXPLORE POR AUTOR</p><h2 id="director-section-title">Diretores populares</h2></div></div>
+    <div class="director-strip" id="popular-directors" aria-label="Escolher diretor popular" aria-live="polite"></div>
 </section>
 
 <?php if (!$tmdb->configurado()): ?>
-    <div class="panel empty-state">A busca ficará disponível após a configuração da API.</div>
+    <div class="panel empty-state"><h2>Catálogo indisponível</h2><p>A busca ficará disponível após a configuração da API.</p></div>
 <?php elseif (!$resultado): ?>
-    <div class="panel empty-state">Os filmes não puderam ser carregados. Tente novamente em alguns instantes.</div>
+    <div class="panel empty-state"><h2>Não foi possível carregar os filmes</h2><p>Tente novamente em alguns instantes.</p></div>
 <?php elseif (!$filmes): ?>
-    <div class="panel empty-state">Nenhum filme encontrado para esta pesquisa.</div>
+    <div class="panel empty-state"><span class="empty-state-icon" aria-hidden="true">⌕</span><h2>Nenhum filme encontrado</h2><p>Tente outro título ou remova alguns filtros.</p><a class="btn btn-primary" href="<?= e(url('biblioteca-tmdb.php')) ?>">Limpar filtros</a></div>
 <?php else: ?>
-    <div class="tmdb-grid">
+    <p class="results-label"><?= $totalPaginas > 1 ? 'Resultados do catálogo' : count($filmes) . ' filmes encontrados' ?><?= $busca !== '' ? ' para “' . e($busca) . '”' : '' ?></p>
+    <div class="tmdb-grid movie-results" id="movie-results" aria-live="polite">
     <?php foreach ($filmes as $filme): ?>
         <article class="tmdb-card">
-            <a href="<?= e(url('filme-detalhes.php?id=' . (int) $filme['id'])) ?>">
-                <img src="<?= e(TmdbClient::poster($filme['poster_path'] ?? null)) ?>" alt="Pôster de <?= e($filme['title'] ?? 'filme') ?>">
-            </a>
-            <div class="tmdb-card-body">
-                <span class="tmdb-rating">★ <?= e(number_format((float) ($filme['vote_average'] ?? 0), 1, ',', '.')) ?></span>
-                <h3><a href="<?= e(url('filme-detalhes.php?id=' . (int) $filme['id'])) ?>"><?= e($filme['title'] ?? 'Sem título') ?></a></h3>
-                <p class="muted"><?= e(substr((string) ($filme['release_date'] ?? ''), 0, 4) ?: 'Ano não informado') ?></p>
-                <form action="<?= e(url('favoritos.php')) ?>" method="post">
+            <div class="tmdb-poster-wrap">
+                <a class="tmdb-poster-link" href="<?= e(url('filme-detalhes.php?id=' . (int) $filme['id'])) ?>" tabindex="-1" aria-hidden="true">
+                    <img loading="lazy" src="<?= e(TmdbClient::poster($filme['poster_path'] ?? null)) ?>" alt="">
+                </a>
+                <form class="favorite-form" action="<?= e(url('favoritos.php')) ?>" method="post" data-favorite-form>
                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="acao" value="adicionar">
                     <input type="hidden" name="tmdb_id" value="<?= (int) $filme['id'] ?>">
                     <input type="hidden" name="titulo" value="<?= e($filme['title'] ?? '') ?>">
                     <input type="hidden" name="poster" value="<?= e(is_string($filme['poster_path'] ?? null) ? $filme['poster_path'] : '') ?>">
                     <input type="hidden" name="ano" value="<?= e(substr((string) ($filme['release_date'] ?? ''), 0, 4)) ?>">
+                    <input type="hidden" name="nota" value="<?= e(number_format((float) ($filme['vote_average'] ?? 0), 1, '.', '')) ?>">
+                    <?php
+                    $nomesGeneros = [];
+                    foreach ($filme['genre_ids'] ?? [] as $idGenero) {
+                        if (isset($generosPorId[(int) $idGenero])) $nomesGeneros[] = $generosPorId[(int) $idGenero];
+                    }
+                    ?>
+                    <input type="hidden" name="generos" value="<?= e(implode(', ', array_slice($nomesGeneros, 0, 3))) ?>">
                     <input type="hidden" name="retorno" value="<?= e('biblioteca-tmdb.php?' . http_build_query(['q' => $busca, 'genero' => $genero ?: null, 'diretor_id' => $diretorId ?: null, 'colecao' => $colecao, 'pagina' => $pagina])) ?>">
-                    <button class="btn btn-small btn-outline btn-full" type="submit">+ Favorito</button>
+                    <button class="favorite-button" type="submit" aria-label="Adicionar <?= e($filme['title'] ?? 'filme') ?> aos favoritos" title="Adicionar aos favoritos">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+                    </button>
                 </form>
+                <?php if (!empty($filme['overview'])): ?><div class="poster-synopsis"><span>Sinopse</span><p><?= e($filme['overview']) ?></p></div><?php endif; ?>
+            </div>
+            <div class="tmdb-card-body">
+                <div class="movie-card-meta"><span class="tmdb-rating"><span aria-hidden="true">★</span> <?= e(number_format((float) ($filme['vote_average'] ?? 0), 1, ',', '.')) ?></span><span><?= e(substr((string) ($filme['release_date'] ?? ''), 0, 4) ?: 'Ano —') ?></span></div>
+                <h3><a href="<?= e(url('filme-detalhes.php?id=' . (int) $filme['id'])) ?>"><?= e($filme['title'] ?? 'Sem título') ?></a></h3>
+                <p class="movie-genres"><?= e(implode(' · ', array_slice($nomesGeneros, 0, 2)) ?: 'Gênero não informado') ?></p>
             </div>
         </article>
     <?php endforeach; ?>
@@ -179,5 +271,5 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     <?php endif; ?>
 <?php endif; ?>
-<script src="<?= e(url('assets/js/director-filter.js')) ?>" defer></script>
+<script src="<?= e(url('assets/js/director-filter.js') . '?v=' . filemtime(__DIR__ . '/assets/js/director-filter.js')) ?>" defer></script>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

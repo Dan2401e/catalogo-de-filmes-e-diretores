@@ -20,7 +20,15 @@ foreach (array_slice($popular['results'] ?? [], 0, 10) as $filme) {
         if (($pessoa['job'] ?? '') !== 'Director') continue;
         $id = filter_var($pessoa['id'] ?? null, FILTER_VALIDATE_INT);
         if (!$id || isset($diretores[$id])) continue;
-        $diretores[$id] = ['id' => $id, 'name' => (string) ($pessoa['name'] ?? '')];
+        $profilePath = is_string($pessoa['profile_path'] ?? null)
+            && preg_match('~\A/[A-Za-z0-9._-]+\z~', $pessoa['profile_path'])
+            ? $pessoa['profile_path']
+            : null;
+        $diretores[$id] = [
+            'id' => $id,
+            'name' => (string) ($pessoa['name'] ?? ''),
+            'profile_path' => $profilePath,
+        ];
     }
 }
 

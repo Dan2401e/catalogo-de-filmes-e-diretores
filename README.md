@@ -3,7 +3,7 @@
 Aplicação web acadêmica do Grupo 1 do curso Técnico em Desenvolvimento de Sistemas do SENAI. O CineCatalog organiza diretores e suas filmografias, com autenticação, gerenciamento de dados e biblioteca pesquisável.
 
 **Identidade visual:** azul-marinho, azul-elétrico e preto.  
-**Tecnologias:** HTML5, CSS3 puro, PHP 8.1+, MySQL 8+, `mysqli`, JavaScript e GD.  
+**Tecnologias:** HTML5, CSS3, PHP 8.1+, MySQL 8+, PDO para autenticação, `mysqli` no catálogo, JavaScript e GD.
 **Repositório:** https://github.com/Dan2401e/catalogo-de-filmes-e-diretores
 
 ## Integração TMDB
@@ -13,7 +13,7 @@ O CineCatalog consulta o TMDB para popularidades, lançamentos, melhores avalia�
 A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de cadastro local continuam disponíveis para atendimento aos requisitos acadêmicos de CRUD, mas não são mais a experiência principal.
 
 1. Crie um token Read Access Token no painel do TMDB.
-2. Configure `CINECATALOG_TMDB_TOKEN` no ambiente ou adicione o valor em `config/local.php` no campo `tmdb_token`.
+2. Configure `CINECATALOG_TMDB_TOKEN` no ambiente do Apache ou adicione o novo token Read Access em `config/local.php`, no campo `tmdb_token`.
 3. O token nunca é enviado ao HTML ou JavaScript.
 4. As respostas são armazenadas em `tmdb_cache` por seis horas.
 5. Cada usuário possui favoritos individuais em `favoritos`.
@@ -22,7 +22,9 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 
 ## Funcionalidades
 
-- Cadastro de usuários com senha armazenada por `password_hash()` e login com `password_verify()`; conta de demonstração local `admin` / `123` para avaliação.
+- Cadastro com e-mail, nome de usuário e senha forte; autenticação por e-mail ou usuário com `password_hash()` / `password_verify()`.
+- Limite de cinco tentativas de login, sessão com cookies protegidos e opção de permanência com token rotativo.
+- Redefinição de senha por token de uso único enviado ao e-mail cadastrado.
 - Login social por Google e GitHub, habilitado individualmente após configurar credenciais.
 - Identidades sociais vinculadas ao ID imutável do provedor; contas não são mescladas automaticamente por e-mail.
 - Sessões protegidas e encerramento de sessão.
@@ -30,7 +32,9 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 - CRUD de filmes, incluindo diretor relacionado, sinopse, gênero, ano, capa e trailer.
 - Bloqueio de exclusão de diretores que possuam filmes vinculados (`ON DELETE RESTRICT`).
 - Upload de imagens JPG, PNG e WEBP, com validação de MIME e redimensionamento via GD para até 1600 × 1600 px.
-- Biblioteca com busca geral e filtros combináveis por diretor, gênero e ano.
+- Descoberta TMDB com busca por título/diretor, filtros de gênero/categoria e combobox de diretores populares.
+- Cards com nota, ano, gêneros e sinopse; favoritos com pesquisa, ordenação e desfazer remoção.
+- Layout responsivo com tokens visuais compartilhados, menu de conta e atribuição TMDB no rodapé.
 - Edição e exclusão a partir da biblioteca, preservando os filtros ativos.
 - Consultas preparadas, token CSRF e escape de saída HTML.
 
@@ -54,6 +58,8 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 ├── includes/
 ├── uploads/
 ├── cadastro.php
+├── biblioteca-tmdb.php
+├── meus-favoritos.php
 ├── index.php
 ├── login.php
 └── logout.php
@@ -61,35 +67,39 @@ A página inicial redireciona diretamente para a descoberta TMDB. Os módulos de
 
 ## Requisitos do ambiente
 
-- XAMPP com Apache e MySQL/MariaDB.
-- PHP 8.1 ou superior, com extensões `mysqli`, `fileinfo` e `gd` habilitadas.
+- Apache instalado e configurado para executar PHP (o projeto não depende do XAMPP).
+- MySQL Server ou MariaDB em execução.
+- PHP 8.1 ou superior, com extensões `PDO`, `pdo_mysql`, `mysqli`, `curl`, `json`, `mbstring`, `openssl`, `fileinfo` e `gd` habilitadas.
 - Composer para instalar a biblioteca de login OpenID Connect.
 - MySQL 8.0 ou versão compatível com `InnoDB` e `utf8mb4`.
 - Navegador atualizado.
 
-### Ativar extensões no XAMPP
+### Conferir o PHP e suas extensões
 
-Abra `C:\xampp\php\php.ini`, localize as linhas das extensões `mysqli`, `fileinfo` e `gd`, remova o `;` inicial caso exista e reinicie o Apache. Confirme em `http://localhost/dashboard/phpinfo.php` ou com `php -m` no terminal. A extensão GD é necessária para o redimensionamento dos uploads.
+No `php.ini` utilizado pelo PHP do Apache, habilite `pdo_mysql`, `mysqli`, `curl`, `fileinfo`, `gd` e `openssl`. Reinicie o Apache após alterar o arquivo. Confirme com `php -m` no terminal (garanta que o PHP do terminal e o PHP carregado pelo Apache usem a mesma configuração). A extensão GD é necessária para redimensionar imagens; cURL e OpenSSL são necessários para TMDB e login social.
 
 ## Instalação local
 
-1. Inicie Apache e MySQL no painel do XAMPP.
-2. Clone o repositório para `C:\xampp\htdocs\catalogo-de-filmes-e-diretores`:
+1. Inicie o Apache instalado no computador e o serviço MySQL.
+2. Clone ou extraia o projeto dentro do DocumentRoot configurado no Apache (por exemplo, `C:\Apache\htdocs\catalogo-de-filmes-e-diretores`, se esse for o DocumentRoot do seu servidor):
 
    ```bash
    git clone https://github.com/Dan2401e/catalogo-de-filmes-e-diretores.git
    ```
 
-3. Abra `http://localhost/phpmyadmin`, importe `database/catalogo_filmes.sql` e confirme a criação do banco `catalogo_filmes`.
-4. Copie `config/local.example.php` para `config/local.php` e ajuste host, usuário, senha, banco e porta conforme seu MySQL. O arquivo `local.php` é ignorado pelo Git.
+3. Importe `database/catalogo_filmes.sql` no MySQL Workbench ou por linha de comando e confirme a criação do banco `catalogo_filmes`. O phpMyAdmin é opcional. O script não cria credenciais padrão.
+4. Copie `config/local.example.php` para `config/local.php` e ajuste host, usuário, senha, banco e porta conforme seu MySQL. O arquivo `local.php` é ignorado pelo Git e não deve ser compartilhado.
 5. Instale as dependências PHP executando `composer install` na pasta do projeto.
-6. Confirme que `uploads/diretores` e `uploads/filmes` possuem permissão de escrita para o Apache.
-7. Acesse `http://localhost/catalogo-de-filmes-e-diretores/login.php`. O SQL cria uma conta de demonstração local: usuário `admin`, senha `123`.
-8. Para uso da equipe, crie uma conta própria em `cadastro.php`. Remova ou altere a conta de demonstração antes de qualquer publicação fora do ambiente acadêmico.
+6. Confirme que `uploads/diretores` e `uploads/filmes` possuem permissão de escrita para o usuário do serviço Apache.
+7. Em banco já existente, aplique uma única vez `database/migrations/002_auth_security.sql` para adicionar e-mail, limitação de tentativas, sessões persistentes e redefinição de senha. Esta migração remove apenas a conta de demonstração original se ela ainda estiver inalterada.
+8. Aplique também `database/migrations/003_favorites_metadata.sql` para adicionar campos de nota e gêneros aos favoritos no banco existente.
+9. Acesse `http://localhost/catalogo-de-filmes-e-diretores/cadastro.php` para criar uma conta; depois entre por `login.php`.
 
-> O projeto deve ser executado pelo Apache do XAMPP. O Live Server do VS Code não interpreta PHP.
+> O projeto deve ser executado pelo Apache com PHP habilitado. O Live Server do VS Code não interpreta PHP.
 
 ## Configurar login social
+
+**Importante:** gere credenciais novas se as antigas já foram compartilhadas ou incluídas em um ZIP/repositório. Nunca reutilize segredos expostos.
 
 1. Defina `base_url` em `config/local.php` para a URL pública exata da aplicação, terminando com `/`. Para o exemplo local: `http://localhost/catalogo-de-filmes-e-diretores/`. Em produção, use HTTPS.
 2. Crie uma aplicação OAuth/OIDC no provedor desejado e cadastre como callback a URL formada por `base_url` + `oauth-callback.php?provider=<provedor>`. Exemplos:
@@ -99,11 +109,16 @@ Abra `C:\xampp\php\php.ini`, localize as linhas das extensões `mysqli`, `filein
 4. Os botões aparecem somente para provedores configurados. No primeiro acesso é criada uma conta local com senha aleatória, sem acesso por senha local. Uma conta existente com o mesmo e-mail não é vinculada: entre pela conta original e use apenas o provedor ao qual ela já está associada.
 5. O fluxo valida `state` e `nonce` (OIDC), assinatura e claims do ID token; no GitHub exige e-mail verificado quando houver e-mail associado. Em banco já instalado, aplique `database/migrations/001_oauth_accounts.sql`; instalações novas já criam a tabela pelo script principal.
 
+### Recuperação de senha por e-mail
+
+Configure um endereço válido em `email_from` dentro de `config/local.php` e configure o transporte de e-mail do PHP (`mail()`) no servidor. O link de redefinição expira em 30 minutos, só pode ser usado uma vez e requer HTTPS fora de `localhost`. A resposta da solicitação não revela se o e-mail está cadastrado. Em XAMPP, `mail()` normalmente exige configuração adicional; sem ela, o sistema registra o erro no log e não cria um link utilizável.
+
 ## Banco de dados
 
 O script SQL cria as tabelas:
 
-- `usuarios`: credenciais e data de criação.
+- `usuarios`: nome de usuário, e-mail opcional para contas sociais e hash de senha.
+- `auth_login_attempts`, `auth_remember_tokens` e `auth_password_resets`: limitação e tokens temporários de autenticação.
 - `diretores`: dados biográficos e fotografia.
 - `filmes`: dados cinematográficos, capa, trailer e chave estrangeira `diretor_id`.
 - `oauth_accounts`: associação de usuários às identidades dos provedores sociais.
@@ -113,11 +128,13 @@ A relação é de um diretor para muitos filmes. A chave estrangeira usa `ON DEL
 
 ## Segurança implementada
 
-- Senhas com `password_hash()` e `password_verify()`.
+- Senhas com `password_hash()` e `password_verify()`; consultas de autenticação usam PDO com prepared statements nativos.
 - Regeneração do identificador de sessão após autenticação.
 - Cookies de sessão `HttpOnly`, `SameSite=Lax` e `Secure` quando HTTPS está ativo.
 - Modo estrito e uso exclusivo de cookies na sessão.
 - Tokens CSRF nos formulários de alteração.
+- Bloqueio temporário após cinco falhas de login e mensagens que não revelam se uma conta existe.
+- Tokens de permanência e redefinição armazenados apenas como hashes.
 - Prepared statements em operações com dados recebidos.
 - Validação de arquivos por MIME real, limite de tamanho e dimensões.
 - Redimensionamento de imagens com GD e nomes aleatórios.
@@ -126,10 +143,12 @@ A relação é de um diretor para muitos filmes. A chave estrangeira usa `ON DEL
 
 ## Testes de aceitação
 
-Use esta lista durante a validação no XAMPP. Marque os itens somente depois de executá-los no ambiente local.
+Use esta lista durante a validação no Apache e MySQL locais. Marque os itens somente depois de executá-los no ambiente local.
 
 - [ ] Importar o banco e estabelecer conexão.
 - [ ] Criar conta, entrar e sair.
+- [ ] Validar e-mail, força da senha, confirmação e limite de tentativas no login.
+- [ ] Testar "Lembrar de mim" e recuperação com transporte de e-mail configurado.
 - [ ] Configurar e testar ao menos um provedor OAuth; confirmar que e-mails iguais não mesclam contas.
 - [ ] Confirmar que páginas internas redirecionam visitantes sem sessão.
 - [ ] Cadastrar, editar e excluir um diretor sem filmes.

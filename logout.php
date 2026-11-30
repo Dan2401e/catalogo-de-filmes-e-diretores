@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/config/funcoes.php';
+require_once __DIR__ . '/config/autenticacao.php';
+auth_forget_remember_cookie();
 $_SESSION = [];
 if (ini_get('session.use_cookies')) {
     $params = session_get_cookie_params();

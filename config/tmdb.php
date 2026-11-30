@@ -24,13 +24,18 @@ class TmdbClient
         if (!$this->configurado()) return null;
         ksort($params);
         $cacheKey = 'tmdb:' . hash('sha256', $endpoint . '?' . http_build_query($params));
-        $stmt = $GLOBALS['conexao']->prepare('SELECT conteudo, expira_em FROM tmdb_cache WHERE cache_key = ? LIMIT 1');
-        $stmt->bind_param('s', $cacheKey);
-        $stmt->execute();
-        $cache = $stmt->get_result()->fetch_assoc();
-        if ($cache && strtotime((string) $cache['expira_em']) > time()) {
-            $data = json_decode((string) $cache['conteudo'], true);
-            return is_array($data) ? $data : null;
+        // O cache melhora o desempenho, mas sua ausência não deve derrubar a consulta à API.
+        try {
+            $stmt = $GLOBALS['conexao']->prepare('SELECT conteudo, expira_em FROM tmdb_cache WHERE cache_key = ? LIMIT 1');
+            $stmt->bind_param('s', $cacheKey);
+            $stmt->execute();
+            $cache = $stmt->get_result()->fetch_assoc();
+            if ($cache && strtotime((string) $cache['expira_em']) > time()) {
+                $data = json_decode((string) $cache['conteudo'], true);
+                if (is_array($data)) return $data;
+            }
+        } catch (Throwable $e) {
+            error_log('[CineCatalog] Cache TMDB indisponível: ' . $e->getMessage());
         }
 
         $query = array_merge(['language' => 'pt-BR', 'include_adult' => 'false'], $params);
@@ -43,7 +48,9 @@ class TmdbClient
         $ch = curl_init($url);
         $opcoesCurl = [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_TIMEOUT => 12,
             CURLOPT_HTTPHEADER => ['Accept: application/json', 'Authorization: Bearer ' . $this->token],
         ];
@@ -65,12 +72,16 @@ class TmdbClient
 
         $expires = date('Y-m-d H:i:s', time() + 6 * 60 * 60);
         $json = json_encode($data, JSON_UNESCAPED_UNICODE);
-        $stmt = $GLOBALS['conexao']->prepare(
-            'INSERT INTO tmdb_cache (cache_key, conteudo, expira_em) VALUES (?, ?, ?)
-             ON DUPLICATE KEY UPDATE conteudo = VALUES(conteudo), expira_em = VALUES(expira_em)'
-        );
-        $stmt->bind_param('sss', $cacheKey, $json, $expires);
-        $stmt->execute();
+        try {
+            $stmt = $GLOBALS['conexao']->prepare(
+                'INSERT INTO tmdb_cache (cache_key, conteudo, expira_em) VALUES (?, ?, ?)
+                 ON DUPLICATE KEY UPDATE conteudo = VALUES(conteudo), expira_em = VALUES(expira_em)'
+            );
+            $stmt->bind_param('sss', $cacheKey, $json, $expires);
+            $stmt->execute();
+        } catch (Throwable $e) {
+            error_log('[CineCatalog] Não foi possível atualizar o cache TMDB: ' . $e->getMessage());
+        }
         return $data;
     }
 

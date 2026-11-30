@@ -11,7 +11,6 @@ document.querySelectorAll('.password-toggle').forEach((botao) => {
         const mostrarSenha = campo.type === 'password';
 
         campo.type = mostrarSenha ? 'text' : 'password';
-        botao.textContent = mostrarSenha ? 'Ocultar' : 'Mostrar';
         botao.setAttribute('aria-label', `${mostrarSenha ? 'Ocultar' : 'Mostrar'} senha`);
         botao.setAttribute('aria-pressed', String(mostrarSenha));
     });

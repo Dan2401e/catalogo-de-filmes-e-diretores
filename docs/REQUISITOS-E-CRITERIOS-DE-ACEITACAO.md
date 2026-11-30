@@ -4,8 +4,10 @@
 
 | ID | Requisito | Critério de aceitação |
 |---|---|---|
-| RF01 | Criar conta e autenticar usuário | Usuário consegue cadastrar conta, entrar com credenciais corretas e receber mensagem de erro com credenciais inválidas. |
+| RF01 | Criar conta e autenticar usuário | Usuário cadastra e-mail, nome de usuário e senha forte; entra com e-mail ou usuário e recebe mensagem genérica para credenciais inválidas. |
 | RF02 | Proteger páginas internas | Acesso sem sessão ativa redireciona para o login. |
+| RF11 | Proteger formulários de autenticação | CSRF, limitação de tentativas, cookie de sessão protegido e token de permanência rotativo. |
+| RF12 | Recuperar senha | Enviar link de uso único para o e-mail cadastrado, com expiração e sem revelar se a conta existe. |
 | RF03 | CRUD de diretores | Criar, listar, editar e excluir diretor sem obras vinculadas. |
 | RF04 | CRUD de filmes | Criar, listar, editar e excluir filme com diretor existente. |
 | RF05 | Relacionar filme a diretor | O formulário oferece diretores cadastrados e grava a chave estrangeira. |
@@ -18,7 +20,7 @@
 ## Requisitos não funcionais
 
 - HTML5 e CSS3 puro, sem framework CSS.
-- PHP com mysqli e prepared statements.
+- PHP com PDO e prepared statements nativos na autenticação; mysqli preparado no catálogo legado.
 - MySQL com InnoDB e `utf8mb4`.
 - Senhas com `password_hash()` e `password_verify()`.
 - Proteção CSRF, validação de dados e escape de saída.

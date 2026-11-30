@@ -5,8 +5,42 @@ USE catalogo_filmes;
 CREATE TABLE IF NOT EXISTS usuarios (
   id INT AUTO_INCREMENT PRIMARY KEY,
   usuario VARCHAR(60) NOT NULL UNIQUE,
+  email VARCHAR(254) DEFAULT NULL UNIQUE,
   senha VARCHAR(255) NOT NULL,
   criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auth_login_attempts (
+  identity_hash CHAR(64) NOT NULL PRIMARY KEY,
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  locked_until DATETIME DEFAULT NULL,
+  atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auth_remember_tokens (
+  selector CHAR(32) NOT NULL PRIMARY KEY,
+  validator_hash CHAR(64) NOT NULL,
+  user_id INT NOT NULL,
+  expires_at DATETIME NOT NULL,
+  criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_remember_usuario
+    FOREIGN KEY (user_id) REFERENCES usuarios(id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  INDEX idx_remember_usuario (user_id),
+  INDEX idx_remember_expira (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auth_password_resets (
+  selector CHAR(32) NOT NULL PRIMARY KEY,
+  token_hash CHAR(64) NOT NULL,
+  user_id INT NOT NULL,
+  expires_at DATETIME NOT NULL,
+  criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_password_reset_usuario
+    FOREIGN KEY (user_id) REFERENCES usuarios(id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  INDEX idx_password_reset_usuario (user_id),
+  INDEX idx_password_reset_expira (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS diretores (
@@ -46,6 +80,8 @@ CREATE TABLE IF NOT EXISTS favoritos (
   titulo VARCHAR(150) NOT NULL,
   poster_path VARCHAR(255) DEFAULT NULL,
   ano SMALLINT DEFAULT NULL,
+  nota DECIMAL(3,1) NOT NULL DEFAULT 0.0,
+  generos VARCHAR(500) NOT NULL DEFAULT '',
   criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_favoritos_usuario_filme UNIQUE (usuario_id, tmdb_movie_id),
   CONSTRAINT fk_favoritos_usuario
@@ -78,8 +114,3 @@ CREATE TABLE IF NOT EXISTS oauth_accounts (
     ON UPDATE CASCADE ON DELETE CASCADE,
   INDEX idx_oauth_accounts_usuario (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Conta de demonstração exigida para avaliação local (usuário: admin / senha: 123).
--- Remova ou altere esta conta antes de disponibilizar o sistema fora do ambiente acadêmico.
-INSERT IGNORE INTO usuarios (usuario, senha)
-VALUES ('admin', '$2y$12$i/JB3JCFD3xrYSGb62jTouTiwlLKNe6Y0FoEO7NpkStnSmpdWGBSS');

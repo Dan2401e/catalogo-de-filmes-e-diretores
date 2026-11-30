@@ -7,6 +7,14 @@ $caminhoAtual = str_replace('\\', '/', $_SERVER['PHP_SELF'] ?? '');
 $navAtiva = static function (string $trecho) use ($caminhoAtual): string {
     return str_contains($caminhoAtual, $trecho) ? 'active' : '';
 };
+$nomeUsuario = trim((string) ($_SESSION['usuario_nome'] ?? ''));
+$nomeExibicao = mb_convert_case(
+    preg_replace('/[_.-]+/u', ' ', $nomeUsuario) ?? $nomeUsuario,
+    MB_CASE_TITLE,
+    'UTF-8'
+);
+$primeiroNome = explode(' ', $nomeExibicao)[0] ?? $nomeExibicao;
+$iniciais = mb_strtoupper(mb_substr($primeiroNome, 0, 2, 'UTF-8'), 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -18,9 +26,9 @@ $navAtiva = static function (string $trecho) use ($caminhoAtual): string {
     <title><?= e($pageTitle) ?> | CineCatalog</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(url('assets/css/style.css') . '?v=' . filemtime(dirname(__DIR__) . '/assets/css/style.css')) ?>">
 </head>
-<body>
+<body class="app-shell">
     <header class="topbar">
         <a class="brand" href="<?= e(url('index.php')) ?>" aria-label="CineCatalog — início">
             <span class="brand-mark" aria-hidden="true">▶</span>
@@ -38,8 +46,18 @@ $navAtiva = static function (string $trecho) use ($caminhoAtual): string {
         </nav>
 
         <div class="user-area">
-            <span><?= e($_SESSION['usuario_nome'] ?? '') ?></span>
-            <a class="btn btn-small btn-outline" href="<?= e(url('logout.php')) ?>">Sair</a>
+            <details class="user-menu">
+                <summary title="<?= e($nomeExibicao) ?>" aria-label="Menu da conta de <?= e($nomeExibicao) ?>">
+                    <span class="user-avatar" aria-hidden="true"><?= e($iniciais) ?></span>
+                    <span class="user-first-name"><?= e($primeiroNome) ?></span>
+                    <span class="user-chevron" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m5 7.5 5 5 5-5"/></svg></span>
+                </summary>
+                <div class="user-menu-popover">
+                    <a href="<?= e(url('perfil.php')) ?>">Perfil</a>
+                    <a href="<?= e(url('meus-favoritos.php')) ?>">Favoritos</a>
+                    <a href="<?= e(url('logout.php')) ?>">Sair</a>
+                </div>
+            </details>
         </div>
     </header>
 

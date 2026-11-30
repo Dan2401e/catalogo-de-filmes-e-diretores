@@ -8,7 +8,7 @@ Navegador (HTML5 + CSS3 + JavaScript)
                 v
        Apache / PHP (XAMPP)
                 |
-        mysqli + prepared statements
+ PDO prepared statements (auth) + mysqli (catalog)
                 |
                 v
           MySQL / InnoDB
@@ -22,9 +22,14 @@ Navegador (HTML5 + CSS3 + JavaScript)
 
 ### usuarios
 - `id`: chave primária auto incremento.
-- `usuario`: nome de usuário único.
-- `senha`: hash da senha.
+- `usuario` e `email`: identificadores únicos.
+- `senha`: hash gerado com `password_hash()`.
 - `criado_em`: data de criação.
+
+### autenticação
+- `auth_login_attempts`: contador e bloqueio temporário por IP/identificador.
+- `auth_remember_tokens`: selector e hash do validator para sessões persistentes rotativas.
+- `auth_password_resets`: tokens de uso único e expiração para redefinição de senha.
 
 ### diretores
 - `id`: chave primária auto incremento.

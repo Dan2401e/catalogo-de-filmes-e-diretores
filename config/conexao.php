@@ -3,7 +3,7 @@ require_once __DIR__ . '/config.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-// Prefer environment variables. A local.php file may be used for XAMPP and is ignored by Git.
+// Prefer variáveis de ambiente. config/local.php é opcional e deve permanecer fora do Git.
 $configLocal = [];
 $arquivoLocal = __DIR__ . '/local.php';
 if (is_file($arquivoLocal)) {
@@ -20,7 +20,12 @@ if ($senha === false) {
     $senha = $configLocal['senha'] ?? '';
 }
 $banco = getenv('CINECATALOG_DB_NAME') ?: ($configLocal['banco'] ?? 'catalogo_filmes');
-$porta = (int) (getenv('CINECATALOG_DB_PORT') ?: ($configLocal['porta'] ?? 3306));
+$portaConfigurada = getenv('CINECATALOG_DB_PORT');
+$porta = (int) (($portaConfigurada !== false && $portaConfigurada !== '') ? $portaConfigurada : ($configLocal['porta'] ?? 3306));
+if ($porta < 1 || $porta > 65535) {
+    http_response_code(500);
+    die('A porta configurada para o MySQL é inválida.');
+}
 
 try {
     $conexao = new mysqli($host, $usuario, $senha, $banco, $porta);

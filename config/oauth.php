@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/funcoes.php';
+require_once __DIR__ . '/autenticacao.php';
 
 function oauth_settings(): array
 {
@@ -175,60 +176,55 @@ function oauth_github_identity(string $code, string $redirectUri): array
 
 function oauth_login_identity(string $provider, string $providerUserId, ?string $email, string $displayName): void
 {
-    global $conexao;
     if (!in_array($provider, ['google', 'github'], true) || $providerUserId === '') {
         throw new RuntimeException('Identidade OAuth inválida.');
     }
 
     $email = $email && filter_var($email, FILTER_VALIDATE_EMAIL) ? mb_substr($email, 0, 254) : null;
     $displayName = mb_substr(trim($displayName), 0, 120);
-    $conexao->begin_transaction();
+    $pdo = auth_pdo();
+    $pdo->beginTransaction();
     try {
-        $stmt = $conexao->prepare(
+        $stmt = $pdo->prepare(
             'SELECT a.user_id, u.usuario FROM oauth_accounts a
              INNER JOIN usuarios u ON u.id = a.user_id
-             WHERE a.provider = ? AND a.provider_user_id = ? LIMIT 1 FOR UPDATE'
+             WHERE a.provider = ? AND a.provider_user_id = ? LIMIT 1'
         );
-        $stmt->bind_param('ss', $provider, $providerUserId);
-        $stmt->execute();
-        $account = $stmt->get_result()->fetch_assoc();
+        $stmt->execute([$provider, $providerUserId]);
+        $account = $stmt->fetch();
 
         if ($account) {
             $userId = (int) $account['user_id'];
             $username = (string) $account['usuario'];
-            $stmt = $conexao->prepare(
+            $stmt = $pdo->prepare(
                 'UPDATE oauth_accounts SET email = ?, display_name = ?
                  WHERE provider = ? AND provider_user_id = ?'
             );
-            $stmt->bind_param('ssss', $email, $displayName, $provider, $providerUserId);
-            $stmt->execute();
+            $stmt->execute([$email, $displayName, $provider, $providerUserId]);
         } else {
             $username = 'oauth_' . $provider . '_' . bin2hex(random_bytes(10));
             $passwordHash = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
-            $stmt = $conexao->prepare('INSERT INTO usuarios (usuario, senha) VALUES (?, ?)');
-            $stmt->bind_param('ss', $username, $passwordHash);
-            $stmt->execute();
-            $userId = (int) $conexao->insert_id;
+            $stmt = $pdo->prepare('INSERT INTO usuarios (usuario, senha) VALUES (?, ?)');
+            $stmt->execute([$username, $passwordHash]);
+            $userId = (int) $pdo->lastInsertId();
 
-            $stmt = $conexao->prepare(
+            $stmt = $pdo->prepare(
                 'INSERT INTO oauth_accounts (user_id, provider, provider_user_id, email, display_name)
                  VALUES (?, ?, ?, ?, ?)'
             );
-            $stmt->bind_param('issss', $userId, $provider, $providerUserId, $email, $displayName);
-            $stmt->execute();
+            $stmt->execute([$userId, $provider, $providerUserId, $email, $displayName]);
         }
-        $conexao->commit();
+        $pdo->commit();
     } catch (Throwable $e) {
-        $conexao->rollback();
-        if ($e instanceof mysqli_sql_exception && (int) $e->getCode() === 1062) {
-            $stmt = $conexao->prepare(
+        $pdo->rollBack();
+        if ($e instanceof PDOException && ($e->errorInfo[1] ?? null) === 1062) {
+            $stmt = $pdo->prepare(
                 'SELECT a.user_id, u.usuario FROM oauth_accounts a
                  INNER JOIN usuarios u ON u.id = a.user_id
                  WHERE a.provider = ? AND a.provider_user_id = ? LIMIT 1'
             );
-            $stmt->bind_param('ss', $provider, $providerUserId);
-            $stmt->execute();
-            $account = $stmt->get_result()->fetch_assoc();
+            $stmt->execute([$provider, $providerUserId]);
+            $account = $stmt->fetch();
             if ($account) {
                 $userId = (int) $account['user_id'];
                 $username = (string) $account['usuario'];
@@ -240,7 +236,5 @@ function oauth_login_identity(string $provider, string $providerUserId, ?string 
         }
     }
 
-    session_regenerate_id(true);
-    $_SESSION['usuario_id'] = $userId;
-    $_SESSION['usuario_nome'] = $displayName !== '' ? $displayName : $username;
+    auth_login_user(['id' => $userId, 'usuario' => $displayName !== '' ? $displayName : $username]);
 }
