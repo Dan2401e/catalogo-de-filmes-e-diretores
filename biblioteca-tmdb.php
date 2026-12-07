@@ -126,6 +126,13 @@ if ($busca !== '') {
 }
 $filmes = is_array($resultado['results'] ?? null) ? $resultado['results'] : [];
 $totalPaginas = min(500, (int) ($resultado['total_pages'] ?? 1));
+$paginaAtualizar = $pagina;
+if ($totalPaginas > 1) {
+    $paginaAtualizar = random_int(1, $totalPaginas);
+    if ($paginaAtualizar === $pagina) {
+        $paginaAtualizar = ($pagina % $totalPaginas) + 1;
+    }
+}
 $generosPorId = [];
 foreach ($generos as $itemGenero) {
     $generosPorId[(int) $itemGenero['id']] = (string) $itemGenero['name'];
@@ -247,7 +254,15 @@ require_once __DIR__ . '/includes/header.php';
 <?php elseif (!$filmes): ?>
     <div class="panel empty-state"><span class="empty-state-icon" aria-hidden="true">⌕</span><h2>Nenhum filme encontrado</h2><p>Tente outro título ou remova alguns filtros.</p><a class="btn btn-primary" href="<?= e(url('biblioteca-tmdb.php')) ?>">Limpar filtros</a></div>
 <?php else: ?>
-    <p class="results-label"><?= $totalPaginas > 1 ? 'Resultados do catálogo' : count($filmes) . ' filmes encontrados' ?><?= $busca !== '' ? ' para “' . e($busca) . '”' : '' ?></p>
+    <div class="results-toolbar">
+        <p class="results-label"><?= $totalPaginas > 1 ? 'Resultados do catálogo' : count($filmes) . ' filmes encontrados' ?><?= $busca !== '' ? ' para “' . e($busca) . '”' : '' ?></p>
+        <?php if ($totalPaginas > 1): ?>
+            <a class="btn btn-outline refresh-movies-button" href="<?= e(url('biblioteca-tmdb.php?' . http_build_query(['q' => $busca ?: null, 'genero' => $genero ?: null, 'ano' => $ano ?: null, 'diretor_id' => $diretorId ?: null, 'colecao' => $colecao, 'pagina' => $paginaAtualizar]))) ?>" aria-label="Atualizar filmes e mostrar outros resultados">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8A6.5 6.5 0 0 0 5.2 4.7L3.5 6.5"/><path d="M3.5 3.5v3h3"/><path d="M3.5 12A6.5 6.5 0 0 0 14.8 15.3l1.7-1.8"/><path d="M16.5 16.5v-3h-3"/></svg>
+                Atualizar filmes
+            </a>
+        <?php endif; ?>
+    </div>
     <div class="tmdb-grid movie-results" id="movie-results" aria-live="polite">
     <?php foreach ($filmes as $filme): ?>
         <article class="tmdb-card">
