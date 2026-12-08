@@ -3,7 +3,7 @@
 Aplicação web acadêmica do Grupo 1 do curso Técnico em Desenvolvimento de Sistemas do SENAI. O CineCatalog permite explorar filmes e diretores pela API TMDB, com autenticação e favoritos individuais.
 
 **Identidade visual:** azul-marinho, azul-elétrico e preto.  
-**Tecnologias:** HTML5, CSS3, PHP 8.1+, MySQL 8+, PDO para autenticação, `mysqli` para favoritos, JavaScript e API TMDB.
+**Tecnologias:** HTML5, CSS3, PHP 8.1+, MySQL 8+, PDO com prepared statements, JavaScript e API TMDB.
 **Repositório:** https://github.com/Dan2401e/catalogo-de-filmes-e-diretores
 
 ## Integração TMDB
@@ -32,7 +32,14 @@ A página inicial redireciona diretamente para a descoberta TMDB. Filmes e diret
 - Páginas de detalhes de filmes e diretores alimentadas pelo TMDB.
 - Cards com nota, ano, gêneros e sinopse; favoritos com pesquisa, ordenação e desfazer remoção.
 - Layout responsivo com tokens visuais compartilhados, menu de conta e atribuição TMDB no rodapé.
+- Animações progressivas com GSAP/ScrollTrigger e Lenis nas páginas de catálogo, detalhes e favoritos; sem dependência para renderizar o conteúdo.
 - Consultas preparadas, token CSRF e escape de saída HTML.
+
+### Animações e movimento reduzido
+
+As bibliotecas são carregadas por CDN apenas em `biblioteca-tmdb.php`, `meus-favoritos.php`, `filme-detalhes.php` e `diretor-detalhes.php`. A integração Lenis + ScrollTrigger fica em `assets/js/animations.js`; ela sincroniza o RAF do Lenis com o ticker do GSAP. Se a CDN falhar, a página mantém rolagem nativa e conteúdo visível. A preferência `prefers-reduced-motion` desliga smooth scroll e animações.
+
+Para conferir manualmente: role a biblioteca e veja os cards entrarem em pequenos grupos; abra um filme e um diretor para ver a entrada do conteúdo e o parallax do poster; remova um favorito e use “Desfazer”; teste em uma janela estreita e ative “reduzir movimento” nas configurações de acessibilidade do sistema.
 
 ## Estrutura
 
