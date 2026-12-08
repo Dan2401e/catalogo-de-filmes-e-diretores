@@ -2,6 +2,18 @@
 
 declare(strict_types=1);
 
+// Cabeçalhos de segurança compatíveis com o conteúdo atual da aplicação.
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header("Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
+}
+
 // Configura a sessão antes de iniciá-la, reduzindo riscos de sequestro de sessão.
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode', '1');

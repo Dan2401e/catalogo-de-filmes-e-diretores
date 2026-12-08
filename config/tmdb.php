@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 require_once __DIR__ . '/funcoes.php';
 
 class TmdbClient
@@ -24,15 +26,20 @@ class TmdbClient
         if (!$this->configurado()) return null;
         ksort($params);
         $cacheKey = 'tmdb:' . hash('sha256', $endpoint . '?' . http_build_query($params));
-        // O cache melhora o desempenho, mas sua ausência não deve derrubar a consulta à API.
+        $cacheAntigo = null;
+        // A indisponibilidade do cache não deve impedir o acesso à API.
         try {
             $stmt = $GLOBALS['conexao']->prepare('SELECT conteudo, expira_em FROM tmdb_cache WHERE cache_key = ? LIMIT 1');
-            $stmt->bind_param('s', $cacheKey);
-            $stmt->execute();
-            $cache = $stmt->get_result()->fetch_assoc();
-            if ($cache && strtotime((string) $cache['expira_em']) > time()) {
-                $data = json_decode((string) $cache['conteudo'], true);
-                if (is_array($data)) return $data;
+            $stmt->execute([$cacheKey]);
+            $cache = $stmt->fetch();
+            if ($cache) {
+                $cacheAntigo = json_decode((string) $cache['conteudo'], true);
+            }
+            if (is_array($cacheAntigo) && strtotime((string) $cache['expira_em'] . ' UTC') > time()) {
+                return $cacheAntigo;
+            }
+            if (!is_array($cacheAntigo)) {
+                $cacheAntigo = null;
             }
         } catch (Throwable $e) {
             error_log('[CineCatalog] Cache TMDB indisponível: ' . $e->getMessage());
@@ -40,10 +47,10 @@ class TmdbClient
 
         $query = array_merge(['language' => 'pt-BR', 'include_adult' => 'false'], $params);
         $url = self::API_BASE . '/' . ltrim($endpoint, '/') . '?' . http_build_query($query);
-        if (!function_exists('curl_init')) return null;
+        if (!function_exists('curl_init')) return $cacheAntigo;
         if ($this->caBundle !== '' && !is_file($this->caBundle)) {
             error_log('[CineCatalog] O arquivo de certificados CA configurado não foi encontrado.');
-            return null;
+            return $cacheAntigo;
         }
         $ch = curl_init($url);
         $opcoesCurl = [
@@ -52,6 +59,7 @@ class TmdbClient
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_TIMEOUT => 12,
+            CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_HTTPHEADER => ['Accept: application/json', 'Authorization: Bearer ' . $this->token],
         ];
         $caBundle = $this->caBundle !== '' ? $this->caBundle : (string) ini_get('curl.cainfo');
@@ -65,20 +73,24 @@ class TmdbClient
         curl_close($ch);
         if (!is_string($body) || $status < 200 || $status >= 300) {
             error_log('[CineCatalog] Falha TMDB (HTTP ' . $status . '): ' . $curlError);
-            return null;
+            return $cacheAntigo;
         }
         $data = json_decode($body, true);
-        if (!is_array($data)) return null;
+        if (!is_array($data)) return $cacheAntigo;
 
-        $expires = date('Y-m-d H:i:s', time() + 6 * 60 * 60);
+        $ttl = preg_match('~^(search/|discover/)~', $endpoint) ? 3600 : 21600;
+        $expires = gmdate('Y-m-d H:i:s', time() + $ttl);
         $json = json_encode($data, JSON_UNESCAPED_UNICODE);
         try {
             $stmt = $GLOBALS['conexao']->prepare(
                 'INSERT INTO tmdb_cache (cache_key, conteudo, expira_em) VALUES (?, ?, ?)
                  ON DUPLICATE KEY UPDATE conteudo = VALUES(conteudo), expira_em = VALUES(expira_em)'
             );
-            $stmt->bind_param('sss', $cacheKey, $json, $expires);
-            $stmt->execute();
+            $stmt->execute([$cacheKey, $json, $expires]);
+            // Limpeza eventual para evitar crescimento permanente da tabela.
+            if (random_int(1, 100) === 1) {
+                $GLOBALS['conexao']->exec('DELETE FROM tmdb_cache WHERE expira_em < UTC_TIMESTAMP() LIMIT 500');
+            }
         } catch (Throwable $e) {
             error_log('[CineCatalog] Não foi possível atualizar o cache TMDB: ' . $e->getMessage());
         }

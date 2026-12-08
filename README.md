@@ -42,6 +42,7 @@ A página inicial redireciona diretamente para a descoberta TMDB. Filmes e diret
 │   ├── css/style.css
 │   ├── img/sem-imagem.svg
 │   └── js/
+├── app/Repositories/FavoriteRepository.php
 ├── config/
 │   ├── config.php
 │   ├── conexao.php
@@ -58,18 +59,20 @@ A página inicial redireciona diretamente para a descoberta TMDB. Filmes e diret
 └── logout.php
 ```
 
+As páginas públicas permanecem na raiz durante a migração gradual. As consultas de favoritos já ficam em `app/Repositories/`, enquanto conexão, autenticação e cliente TMDB permanecem em `config/` por compatibilidade com os fluxos existentes.
+
 ## Requisitos do ambiente
 
 - Apache instalado e configurado para executar PHP (o projeto não depende do XAMPP).
 - MySQL Server ou MariaDB em execução.
-- PHP 8.1 ou superior, com extensões `PDO`, `pdo_mysql`, `mysqli`, `curl`, `json`, `mbstring` e `openssl` habilitadas.
+- PHP 8.1 ou superior, com extensões `PDO`, `pdo_mysql`, `curl`, `json`, `mbstring` e `openssl` habilitadas.
 - Composer para instalar a biblioteca de login OpenID Connect.
 - MySQL 8.0 ou versão compatível com `InnoDB` e `utf8mb4`.
 - Navegador atualizado.
 
 ### Conferir o PHP e suas extensões
 
-No `php.ini` utilizado pelo PHP do Apache, habilite `pdo_mysql`, `mysqli`, `curl` e `openssl`. Reinicie o Apache após alterar o arquivo. Confirme com `php -m` no terminal (garanta que o PHP do terminal e o PHP carregado pelo Apache usem a mesma configuração). cURL e OpenSSL são necessários para TMDB e login social.
+No `php.ini` utilizado pelo PHP do Apache, habilite `pdo_mysql`, `curl` e `openssl`. Reinicie o Apache após alterar o arquivo. Confirme com `php -m` no terminal (garanta que o PHP do terminal e o PHP carregado pelo Apache usem a mesma configuração). cURL e OpenSSL são necessários para TMDB e login social.
 
 ## Instalação local
 

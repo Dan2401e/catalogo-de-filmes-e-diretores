@@ -11,7 +11,14 @@
             <a href="<?= e(url('privacidade.php')) ?>">Privacidade</a>
         </nav>
     </footer>
-    <script src="<?= e(url('assets/js/scroll-animations.js') . '?v=' . filemtime(dirname(__DIR__) . '/assets/js/scroll-animations.js')) ?>" defer></script>
+    <?php if ($paginaComAnimacoes): ?>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
+        <script src="https://unpkg.com/lenis@1.3.30/dist/lenis.min.js" defer></script>
+        <script src="<?= e(url('assets/js/animations.js') . '?v=' . filemtime(dirname(__DIR__) . '/assets/js/animations.js')) ?>" defer></script>
+    <?php else: ?>
+        <script src="<?= e(url('assets/js/scroll-animations.js') . '?v=' . filemtime(dirname(__DIR__) . '/assets/js/scroll-animations.js')) ?>" defer></script>
+    <?php endif; ?>
     <script src="<?= e(url('assets/js/catalog-ui.js') . '?v=' . filemtime(dirname(__DIR__) . '/assets/js/catalog-ui.js')) ?>" defer></script>
     <script src="<?= e(url('assets/js/navigation.js')) ?>" defer></script>
 </body>

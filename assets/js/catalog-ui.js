@@ -133,6 +133,7 @@ document.querySelectorAll('[data-favorite-form]').forEach((form) => {
         try {
             const result = await postFavorite(form);
             if (removing && card) {
+                await window.CineAnimations?.removeCard(card);
                 card.remove();
                 const count = document.querySelector('#favorites-count');
                 if (count) {

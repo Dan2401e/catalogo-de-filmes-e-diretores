@@ -49,8 +49,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .topbar {
   position: sticky; top: 0; z-index: 20; min-height: 76px; padding: 0 max(4%, calc((100% - 1440px)/2));
   display: flex; align-items: center; gap: 38px; border-bottom: 1px solid rgba(75,104,148,.2);
-  background: rgba(7,11,20,.98); backdrop-filter: blur(18px);
+  background: rgba(7,11,20,.98); backdrop-filter: blur(18px); transition:background .25s ease,box-shadow .25s ease;
 }
+.topbar.is-scrolled { background:rgba(7,11,20,.9); box-shadow:0 12px 32px rgba(0,0,0,.2); }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-family: Inter, sans-serif; font-size: 1.12rem; font-weight: 800; letter-spacing: -.6px; white-space: nowrap; }
 .brand-mark {
   display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;

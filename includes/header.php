@@ -4,6 +4,12 @@ require_once dirname(__DIR__) . '/config/funcoes.php';
 $pageTitle = $pageTitle ?? 'Catálogo de Filmes';
 $flash = obter_mensagem();
 $caminhoAtual = str_replace('\\', '/', $_SERVER['PHP_SELF'] ?? '');
+$paginaComAnimacoes = in_array(basename($caminhoAtual), [
+    'biblioteca-tmdb.php',
+    'meus-favoritos.php',
+    'filme-detalhes.php',
+    'diretor-detalhes.php',
+], true);
 $navAtiva = static function (string $trecho) use ($caminhoAtual): string {
     return str_contains($caminhoAtual, $trecho) ? 'active' : '';
 };
@@ -26,6 +32,11 @@ $iniciais = mb_strtoupper(mb_substr($primeiroNome, 0, 2, 'UTF-8'), 'UTF-8');
     <title><?= e($pageTitle) ?> | CineCatalog</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <?php if ($paginaComAnimacoes): ?>
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+        <link rel="preconnect" href="https://unpkg.com" crossorigin>
+        <link rel="stylesheet" href="https://unpkg.com/lenis@1.3.30/dist/lenis.css">
+    <?php endif; ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css') . '?v=' . filemtime(dirname(__DIR__) . '/assets/css/style.css')) ?>">
 </head>
 <body class="app-shell">

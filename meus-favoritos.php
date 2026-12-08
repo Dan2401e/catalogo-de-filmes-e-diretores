@@ -1,26 +1,17 @@
 <?php
-require_once __DIR__ . '/includes/auth.php';
+declare(strict_types=1);
 
-$busca = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
-$ordenacoes = [
-    'recentes' => 'f.criado_em DESC',
-    'nota' => 'f.nota DESC, f.criado_em DESC',
-    'ano' => 'f.ano DESC, f.criado_em DESC',
-    'titulo' => 'f.titulo ASC',
-];
-$ordenacao = is_string($_GET['ordem'] ?? null) && isset($ordenacoes[$_GET['ordem']])
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/app/Repositories/FavoriteRepository.php';
+
+$busca = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100, 'UTF-8') : '';
+$opcoesOrdenacao = ['recentes', 'nota', 'ano', 'titulo'];
+$ordenacao = is_string($_GET['ordem'] ?? null) && in_array($_GET['ordem'], $opcoesOrdenacao, true)
     ? $_GET['ordem']
     : 'recentes';
-$termo = '%' . $busca . '%';
-$sql = 'SELECT f.tmdb_movie_id, f.titulo, f.poster_path, f.ano, f.nota, f.generos
-        FROM favoritos f
-        WHERE f.usuario_id = ? AND f.titulo LIKE ?
-        ORDER BY ' . $ordenacoes[$ordenacao];
-$stmt = $conexao->prepare($sql);
-$stmt->bind_param('is', $_SESSION['usuario_id'], $termo);
-$stmt->execute();
-$favoritos = $stmt->get_result();
-$totalFavoritos = $favoritos->num_rows;
+$favoritos = (new CineCatalog\Repositories\FavoriteRepository($conexao))
+    ->findForUser((int) $_SESSION['usuario_id'], $busca, $ordenacao);
+$totalFavoritos = count($favoritos);
 $pageTitle = 'Meus favoritos';
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -29,7 +20,7 @@ require_once __DIR__ . '/includes/header.php';
     <span class="counter favorites-counter" id="favorites-count" aria-live="polite"><?= $totalFavoritos ?> <?= $totalFavoritos === 1 ? 'filme' : 'filmes' ?></span>
 </div>
 
-<?php if ($favoritos->num_rows === 0 && $busca === ''): ?>
+<?php if ($totalFavoritos === 0 && $busca === ''): ?>
     <section class="panel empty-state favorites-empty" aria-labelledby="favorites-empty-title">
         <span class="empty-state-icon heart-empty-icon" aria-hidden="true">
             <svg viewBox="0 0 48 48"><path d="M40.5 9.8a11 11 0 0 0-15.6 0L24 10.7l-.9-.9a11 11 0 0 0-15.6 15.6L24 42l16.5-16.6a11 11 0 0 0 0-15.6Z"/></svg>
@@ -63,7 +54,7 @@ require_once __DIR__ . '/includes/header.php';
         </form>
     </section>
 
-    <?php if ($favoritos->num_rows === 0): ?>
+    <?php if ($totalFavoritos === 0): ?>
         <div class="panel empty-state favorites-no-results">
             <h2>Nenhum favorito encontrado</h2>
             <p>Tente outro título ou limpe a busca.</p>
@@ -71,7 +62,7 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     <?php else: ?>
         <div class="tmdb-grid favorites-grid" id="favorites-grid" aria-live="polite">
-        <?php while ($f = $favoritos->fetch_assoc()):
+        <?php foreach ($favoritos as $f):
             $path = is_string($f['poster_path']) ? $f['poster_path'] : null;
             $poster = $path && preg_match('~\A/[A-Za-z0-9._-]+\z~', $path) ? 'https://image.tmdb.org/t/p/w500' . $path : url('assets/img/sem-imagem.svg');
             $nota = (float) ($f['nota'] ?? 0);
@@ -103,7 +94,7 @@ require_once __DIR__ . '/includes/header.php';
                     <p class="movie-genres"><?= e($generos ?: 'Gênero não informado') ?></p>
                 </div>
             </article>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
         </div>
     <?php endif; ?>
 <?php endif; ?>

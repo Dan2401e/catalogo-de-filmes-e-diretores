@@ -1,5 +1,8 @@
 <?php
+declare(strict_types=1);
+
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/app/Repositories/FavoriteRepository.php';
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 $tmdb = tmdb_client();
 $filme = $id ? $tmdb->get('movie/' . $id, ['append_to_response' => 'credits,videos']) : null;
@@ -22,10 +25,8 @@ foreach ($filme['videos']['results'] ?? [] as $video) {
         break;
     }
 }
-$stmt = $conexao->prepare('SELECT id FROM favoritos WHERE usuario_id = ? AND tmdb_movie_id = ? LIMIT 1');
-$stmt->bind_param('ii', $_SESSION['usuario_id'], $id);
-$stmt->execute();
-$favorito = (bool) $stmt->get_result()->fetch_assoc();
+$favorito = (new CineCatalog\Repositories\FavoriteRepository($conexao))
+    ->exists((int) $_SESSION['usuario_id'], (int) $id);
 $backdrop = TmdbClient::backdrop($filme['backdrop_path'] ?? null);
 $pageTitle = $filme['title'] ?? 'Detalhes';
 require_once __DIR__ . '/includes/header.php';

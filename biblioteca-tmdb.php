@@ -1,12 +1,14 @@
 <?php
+declare(strict_types=1);
+
 require_once __DIR__ . '/includes/auth.php';
 $tmdb = tmdb_client();
-$busca = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+$busca = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100, 'UTF-8') : '';
 $genero = filter_input(INPUT_GET, 'genero', FILTER_VALIDATE_INT) ?: 0;
 $anoInformado = filter_input(INPUT_GET, 'ano', FILTER_VALIDATE_INT);
 $ano = is_int($anoInformado) && $anoInformado >= 1888 && $anoInformado <= ((int) date('Y') + 1) ? $anoInformado : 0;
 $diretorId = $busca === '' ? (filter_input(INPUT_GET, 'diretor_id', FILTER_VALIDATE_INT) ?: 0) : 0;
-$pagina = max(1, filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT) ?: 1);
+$pagina = min(500, max(1, filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT) ?: 1));
 $colecao = in_array($_GET['colecao'] ?? '', ['popular', 'now_playing', 'top_rated', 'upcoming'], true)
     ? $_GET['colecao']
     : 'popular';
@@ -27,7 +29,8 @@ if ($diretorId) {
     }
 }
 if ($busca !== '') {
-    $filmesPorTitulo = $tmdb->get('search/movie', ['query' => $busca, 'page' => $pagina, 'primary_release_year' => $ano ?: null]);
+    // A paginação da busca combinada é feita após unir filmes e filmografias.
+    $filmesPorTitulo = $tmdb->get('search/movie', ['query' => $busca, 'page' => 1, 'primary_release_year' => $ano ?: null]);
     $pessoas = $tmdb->get('search/person', ['query' => $busca, 'page' => 1]);
     if (!$filmesPorTitulo && !$pessoas) {
         $resultado = null;
@@ -38,7 +41,7 @@ if ($busca !== '') {
             $filmesEncontrados[(int) $filme['id']] = $filme;
         }
 
-        foreach (array_slice($pessoas['results'] ?? [], 0, 5) as $pessoa) {
+        foreach (array_slice($pessoas['results'] ?? [], 0, 3) as $pessoa) {
             $pessoaId = filter_var($pessoa['id'] ?? null, FILTER_VALIDATE_INT);
             if (!$pessoaId) continue;
 
